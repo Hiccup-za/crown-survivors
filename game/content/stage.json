@@ -1,0 +1,32 @@
+{
+  "name": "Royal Meadow",
+  "maxAlive": 320,
+  "spawnRadiusPad": 18,
+  "despawnPad": 140,
+  "view": { "halfWidth": 270, "halfHeight": 200 },
+  "spawnRate": { "base": 0.9, "perMin": 2.14, "perMin2": 0.16, "max": 12 },
+  "bossSpawnRateMult": 0.55,
+  "enemyScaling": {
+    "hp": { "base": 1, "perMin": 0.632, "perMin2": 0.0816 },
+    "speed": { "base": 1, "perMin": 0.0667, "perMin2": 0 },
+    "damage": { "base": 1, "perMin": 0.15, "perMin2": 0 }
+  },
+  "curse": { "enemyHp": 0.35, "enemySpeed": 0.08, "spawnRate": 0.2, "bossHp": 0.4, "greed": 0.25 },
+  "elite": { "firstAt": 45, "interval": 42, "hpMult": 8, "radiusMult": 1.8, "speedMult": 0.85, "damageMult": 1.5, "xpMult": 15 },
+  "pools": [
+    { "from": 0, "add": { "blob": 2 } },
+    { "from": 25, "add": { "bat": 2 } },
+    { "from": 80, "add": { "skel": 1 } },
+    { "from": 140, "add": { "ghost": 1, "bat": 1 } },
+    { "from": 200, "add": { "imp": 1 } },
+    { "from": 300, "add": { "skel": 1, "imp": 1 } }
+  ],
+  "phases": [
+    { "name": "Meadow", "ground": "#e6c48a", "ground2": "#d9b071", "prop": "#8a9a4a", "fog": "#f3dfb6" },
+    { "name": "Night", "ground": "#4b4766", "ground2": "#423e5c", "prop": "#6b6488", "fog": "#2a2740" },
+    { "name": "Burning Ground", "ground": "#3a2018", "ground2": "#32190f", "prop": "#ff6a1a", "fog": "#2a120a" },
+    { "name": "Jungle", "ground": "#2f5a2a", "ground2": "#2a5225", "prop": "#e85a9a", "fog": "#173016", "pool": { "vine": 2, "frog": 1, "skel": 1, "bat": 1, "imp": 1 } },
+    { "name": "Skies", "ground": "#a9c8e8", "ground2": "#b7d3ee", "prop": "#ffffff", "fog": "#dceaf8", "pool": { "wisp": 2, "harpy": 1, "ghost": 1, "bat": 1, "frog": 1 } }
+  ],
+  "winGold": 220
+}

@@ -1,9 +1,26 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ \"$MIGRATE_ON_PREVIEW_BUILD\" = \"1\" ]; then npm ci --prefix api && npm run migrate --prefix api; fi",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ \"$MIGRATE_ON_PREVIEW_BUILD\" = \"1\" ]; then npm ci --prefix api && npm run migrate --prefix api; fi ; npm ci --prefix game && BASE=/3d/ OUT_DIR=../public/3d npm run build --prefix game",
   "rewrites": [
-    { "source": "/admin", "destination": "/admin.html" },
-    { "source": "/auth/:path*", "destination": "/api" },
-    { "source": "/api/:path*", "destination": "/api" }
+    {
+      "source": "/3d",
+      "destination": "/3d/index.html"
+    },
+    {
+      "source": "/studio",
+      "destination": "/3d/studio.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin.html"
+    },
+    {
+      "source": "/auth/:path*",
+      "destination": "/api"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "/api"
+    }
   ]
 }

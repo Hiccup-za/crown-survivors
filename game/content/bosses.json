@@ -1,0 +1,88 @@
+{
+  "blob-king": {
+    "name": "Blob King",
+    "spawnAt": 120,
+    "hp": 700,
+    "radius": 34,
+    "speed": 38,
+    "contactDamage": 18,
+    "xp": 60,
+    "color": "#7d4a2a",
+    "shape": "blob",
+    "movement": "chase",
+    "enrage": [{ "after": 90, "speedMult": 1.8 }, { "after": 150, "speedMult": 3 }],
+    "phases": [{ "hpAbove": 0, "cooldown": 3, "speedMult": 1, "attacks": [{ "type": "summon", "enemy": "blob", "count": 4 }] }],
+    "nextPhaseBanner": "THE NIGHT FALLS..."
+  },
+  "bat-queen": {
+    "name": "Bat Queen",
+    "spawnAt": 270,
+    "hp": 2600,
+    "radius": 30,
+    "speed": 70,
+    "contactDamage": 24,
+    "xp": 60,
+    "color": "#5a4a8a",
+    "shape": "bat",
+    "movement": "chase",
+    "enrage": [{ "after": 90, "speedMult": 1.8 }, { "after": 150, "speedMult": 3 }],
+    "phases": [{ "hpAbove": 0, "cooldown": 2.6, "speedMult": 1, "attacks": [{ "type": "dash", "speed": 280, "duration": 0.6, "summon": "bat", "count": 4 }] }],
+    "nextPhaseBanner": "THE GROUND BURNS..."
+  },
+  "lava-king": {
+    "name": "Lava King",
+    "spawnAt": 420,
+    "hp": 5200,
+    "radius": 40,
+    "speed": 46,
+    "contactDamage": 30,
+    "xp": 60,
+    "color": "#a8321e",
+    "shape": "imp",
+    "movement": "chase",
+    "enrage": [{ "after": 90, "speedMult": 1.8 }, { "after": 150, "speedMult": 3 }],
+    "phases": [{ "hpAbove": 0, "cooldown": 2.2, "speedMult": 1, "attacks": [{ "type": "ring", "count": 14, "speed": 95, "damage": 12, "radius": 6, "life": 5 }] }],
+    "grantsSlots": 1,
+    "healOnKill": 0.25,
+    "nextPhaseBanner": "THE JUNGLE AWAKENS..."
+  },
+  "thorn-mother": {
+    "name": "Thorn Mother",
+    "spawnAt": 600,
+    "hp": 11000,
+    "radius": 44,
+    "speed": 34,
+    "contactDamage": 36,
+    "xp": 60,
+    "color": "#3f8a3a",
+    "shape": "vine",
+    "movement": "chase",
+    "burrow": { "farDistance": 270, "nearDistance": 90, "tell": 1.1, "radius": 48, "damage": 20, "burstCount": 12, "burstSpeed": 100, "burstDamage": 12 },
+    "phases": [
+      { "hpAbove": 0.66, "cooldown": 2.8, "speedMult": 1, "attacks": [{ "type": "spiral", "duration": 1.8, "arms": 2, "interval": 0.09, "speed": 85, "damage": 12 }, { "type": "snare", "count": 5, "radius": 30, "tell": 0.95, "damage": 16, "spreadMin": 40, "spreadMax": 130 }] },
+      { "hpAbove": 0.33, "cooldown": 2.3, "speedMult": 0, "banner": "THORN MOTHER TAKES ROOT!", "attacks": [{ "type": "lash", "count": 3, "spread": 0.38, "length": 560, "width": 22, "tell": 0.85, "damage": 18 }, { "type": "pods", "count": 6, "speed": 70, "damage": 14, "split": 1.3, "splitCount": 5 }, { "type": "snare", "count": 5, "radius": 30, "tell": 0.95, "damage": 16, "spreadMin": 40, "spreadMax": 130 }, { "type": "lash", "count": 3, "spread": 0.38, "length": 560, "width": 22, "tell": 0.85, "damage": 18 }] },
+      { "hpAbove": 0, "cooldown": 1.7, "speedMult": 1.35, "banner": "THORN MOTHER BLOOMS IN RAGE!", "attacks": [{ "type": "spiral", "duration": 1.8, "arms": 3, "interval": 0.07, "speed": 85, "damage": 12 }, { "type": "lash", "count": 5, "spread": 0.38, "length": 560, "width": 22, "tell": 0.85, "damage": 18 }, { "type": "snare", "count": 7, "radius": 30, "tell": 0.95, "damage": 16, "spreadMin": 40, "spreadMax": 130, "summon": "frog", "summonCount": 3 }, { "type": "pods", "count": 8, "speed": 70, "damage": 14, "split": 1.3, "splitCount": 5 }] }
+    ],
+    "nextPhaseBanner": "YOU ASCEND TO THE CLOUDS...",
+    "healOnKill": 0.25
+  },
+  "storm-sovereign": {
+    "name": "Storm Sovereign",
+    "spawnAt": 790,
+    "hp": 11500,
+    "radius": 38,
+    "speed": 60,
+    "contactDamage": 42,
+    "xp": 60,
+    "color": "#cfe6ff",
+    "shape": "wisp",
+    "movement": "orbit",
+    "orbit": { "distance": 135, "distanceRage": 190, "spin": 0.6, "spinRage": 0.9 },
+    "phases": [
+      { "hpAbove": 0.66, "cooldown": 2.9, "speedMult": 1.2, "attacks": [{ "type": "grid", "lines": 5, "gap": 80, "width": 26, "tell": 1.05, "stagger": 0.12, "damage": 20 }, { "type": "fan", "count": 8, "spread": 0.14, "speed": 115, "damage": 12, "life": 4.5, "twist": 0.9 }] },
+      { "hpAbove": 0.33, "cooldown": 2.5, "speedMult": 1.2, "banner": "THE STORM SOVEREIGN SPLITS THE SKY!", "attacks": [{ "type": "blink", "distance": 110, "tell": 0.8, "radius": 40, "damage": 22, "burstCount": 16, "burstSpeed": 120, "burstDamage": 14 }, { "type": "grid", "lines": 5, "gap": 80, "width": 26, "tell": 1.05, "stagger": 0.12, "damage": 20 }, { "type": "fan", "count": 12, "spread": 0.14, "speed": 115, "damage": 12, "life": 4.5, "twist": 0.9 }] },
+      { "hpAbove": 0, "cooldown": 2.2, "speedMult": 1.5, "banner": "EYE OF THE STORM!", "attacks": [{ "type": "eye", "count": 30, "gap": 2, "radius": 240, "shrink": 42, "spin": 0.55, "damage": 18 }, { "type": "blink", "distance": 110, "tell": 0.8, "radius": 40, "damage": 22, "burstCount": 20, "burstSpeed": 120, "burstDamage": 14 }, { "type": "grid", "lines": 5, "gap": 80, "width": 26, "tell": 1.05, "stagger": 0.12, "damage": 20 }, { "type": "fan", "count": 12, "spread": 0.14, "speed": 115, "damage": 12, "life": 4.5, "twist": 0.9 }] }
+    ],
+    "final": true
+  }
+}

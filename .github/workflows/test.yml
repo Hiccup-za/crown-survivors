@@ -1,4 +1,4 @@
-# API typecheck, unit and integration tests against a throwaway Postgres.
+# API typecheck, unit and integration tests against a throwaway Postgres, plus the 3D game (game/).
 # Runs on every pull request and on demand.
 name: Tests
 
@@ -44,3 +44,24 @@ jobs:
       - run: npm run typecheck
       - run: npm run migrate
       - run: npm test
+
+  # Crown Survivors 3D: typecheck, schema/determinism tests, production build and a short bot sweep
+  # whose markdown report lands in the job summary.
+  game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: game
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: game/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm run sim -- --runs 24 2>/dev/null >> "$GITHUB_STEP_SUMMARY"

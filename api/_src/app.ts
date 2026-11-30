@@ -8,6 +8,7 @@ import { getAdminStats, isAdmin, MAX_RANGE_DAYS, MAX_RANGE_HOURS, parseHours, pa
 import { getProfile, isInstallId, isUserId, listPlayers } from "./players.js";
 import { getSave, pushSave, SAVE_MAX_BYTES, validatePush } from "./save.js";
 import { acceptsScores, eventState, findEvent } from "./events.js";
+import { activateBalance, BALANCE_MAX_BYTES, getActiveBalance, getBalanceStats, listBalance, publishBalance, validatePublish } from "./balance.js";
 import {
   EVENT_BOARDS,
   type EventBoard,
@@ -233,6 +234,55 @@ app.get("/api/admin/leaderboard", async (c) => {
   const board = parseBoard(c.req.query("board") ?? "fastest");
   if (!board) return c.json({ error: "board must be fastest|survival|kills" }, 400);
   return c.json({ board, rows: await getLeaderboard(board, 100, true) });
+});
+
+// ---- Live balance for the 3D client (game/). Public read; admins publish, roll back and read stats. ----
+
+/** The active remote-config patch, merged by the game over its bundled content (version 0 = none). */
+app.get("/api/balance", async (c) => {
+  c.header("Cache-Control", "public, s-maxage=30, stale-while-revalidate=120");
+  return c.json(await getActiveBalance());
+});
+
+app.get("/api/admin/balance", async (c) => c.json({ configs: await listBalance() }));
+
+app.post("/api/admin/balance", async (c) => {
+  const text = await c.req.text();
+  if (text.length > BALANCE_MAX_BYTES + 1024) return c.json({ error: "payload too large" }, 413);
+  let body: unknown;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return c.json({ error: "invalid JSON" }, 400);
+  }
+  const v = validatePublish(body);
+  if (!v.ok) return c.json({ error: v.error }, 400);
+  const u = c.get("user")!;
+  const id = await publishBalance(v.value, u.email ?? u.id);
+  return c.json({ ok: true, id }, 201);
+});
+
+app.post("/api/admin/balance/off", async (c) => {
+  await activateBalance(null);
+  return c.json({ ok: true });
+});
+
+app.post("/api/admin/balance/:id/activate", async (c) => {
+  const id = Number(c.req.param("id"));
+  if (!Number.isInteger(id) || id < 1) return c.json({ error: "bad id" }, 400);
+  return (await activateBalance(id)) ? c.json({ ok: true }) : c.json({ error: "no such config" }, 404);
+});
+
+/** ?hours=N or ?from=&to=, plus client (default three) and optional version. */
+app.get("/api/admin/balance/stats", async (c) => {
+  const range = queryRange(c);
+  if (!range) return c.json({ error: RANGE_ERROR }, 400);
+  const client = c.req.query("client") ?? "three";
+  if (!/^[a-z0-9-]{1,16}$/.test(client)) return c.json({ error: "bad client" }, 400);
+  const vq = c.req.query("version");
+  const version = vq === undefined ? null : Number(vq);
+  if (version !== null && (!Number.isInteger(version) || version < 0)) return c.json({ error: "bad version" }, 400);
+  return c.json(await getBalanceStats(range, client, version));
 });
 
 // ---- Seasonal event boards (Halloween Endless). Separate table; Classic routes above are unchanged. ----

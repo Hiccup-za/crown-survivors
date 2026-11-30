@@ -1,0 +1,10 @@
+{
+  "dmg": { "name": "Royal Edge", "desc": "+6% damage", "icon": "might", "softCap": 15, "effects": [{ "stat": "damage", "op": "add", "value": 0.06 }] },
+  "cd": { "name": "Swift Decree", "desc": "-4% cooldowns", "icon": "tome", "softCap": 8, "effects": [{ "stat": "cooldown", "op": "mul", "value": 0.96 }] },
+  "hp": { "name": "Crown Vigor", "desc": "+12 max HP & heal", "icon": "heart", "softCap": 12, "effects": [{ "stat": "maxHp", "op": "add", "value": 12 }], "healOnPick": 32 },
+  "area": { "name": "Wide Reign", "desc": "+5% area", "icon": "area", "softCap": 10, "effects": [{ "stat": "area", "op": "add", "value": 0.05 }] },
+  "crit": { "name": "Lucky Star", "desc": "+3% crit", "icon": "luck", "softCap": 10, "effects": [{ "stat": "crit", "op": "add", "value": 0.03 }] },
+  "armor": { "name": "Iron Mantle", "desc": "+1 armor", "icon": "armor", "softCap": 4, "effects": [{ "stat": "armor", "op": "add", "value": 1 }] },
+  "spd": { "name": "Gale Step", "desc": "+4% move speed", "icon": "boots", "softCap": 6, "effects": [{ "stat": "moveSpeed", "op": "add", "value": 0.04 }] },
+  "mag": { "name": "Royal Pull", "desc": "+15% pickup range", "icon": "magnet", "softCap": 5, "effects": [{ "stat": "magnet", "op": "add", "value": 0.15 }] }
+}

@@ -1,0 +1,10 @@
+{
+  "might": { "name": "Might", "desc": "+12% damage", "color": "#c8452f", "maxLevel": 5, "effects": [{ "stat": "damage", "op": "add", "value": 0.12 }] },
+  "tome": { "name": "Tome", "desc": "-8% cooldowns", "color": "#6a5acd", "maxLevel": 5, "effects": [{ "stat": "cooldown", "op": "mul", "value": 0.92 }] },
+  "magnet": { "name": "Magnet", "desc": "+35% pickup range", "color": "#5fae7a", "maxLevel": 5, "effects": [{ "stat": "magnet", "op": "add", "value": 0.35 }] },
+  "area": { "name": "Area", "desc": "+12% area", "color": "#ffb13d", "maxLevel": 5, "effects": [{ "stat": "area", "op": "add", "value": 0.12 }] },
+  "armor": { "name": "Armor", "desc": "-1 damage taken", "color": "#8a8a9a", "maxLevel": 5, "effects": [{ "stat": "armor", "op": "add", "value": 1 }] },
+  "boots": { "name": "Boots", "desc": "+8% move speed", "color": "#9c6a12", "maxLevel": 5, "effects": [{ "stat": "moveSpeed", "op": "add", "value": 0.08 }] },
+  "luck": { "name": "Luck", "desc": "+5% crit, +10% gold", "color": "#2f9e6b", "maxLevel": 5, "effects": [{ "stat": "crit", "op": "add", "value": 0.05 }, { "stat": "greed", "op": "add", "value": 0.1 }] },
+  "heart": { "name": "Heart", "desc": "+20 max HP, heal 30", "color": "#e8473a", "maxLevel": 5, "effects": [{ "stat": "maxHp", "op": "add", "value": 20 }], "healOnPick": 30 }
+}
