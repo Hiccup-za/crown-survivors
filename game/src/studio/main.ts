@@ -17,6 +17,11 @@ const clone = <T,>(v: T): T => structuredClone(v);
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const pct = (v: number, d = 0) => `${(v * 100).toFixed(d)}%`;
 const mmss = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+// sessionStorage can be missing or throw in sandboxed frames: remember view settings when it works.
+const store = {
+  get: (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* not kept */ } },
+};
 const num = (v: number) => (Math.abs(v) >= 100 ? Math.round(v).toString() : (Math.round(v * 100) / 100).toString());
 
 // ---------- state ----------
@@ -73,7 +78,12 @@ function changedPaths(): number {
 }
 
 // ---------- game link ----------
-const channel = "BroadcastChannel" in window ? new BroadcastChannel("crown-balance") : null;
+let channel: BroadcastChannel | null = null;
+try {
+  channel = new BroadcastChannel("crown-balance");
+} catch {
+  channel = null;
+}
 channel?.addEventListener("message", (e: MessageEvent) => {
   const m = e.data as { type: string; ok?: boolean; issues?: string[] };
   if (m.type === "game-hello") { gamesSeen++; renderTop(); }
@@ -194,7 +204,7 @@ function renderTop(): void {
     <span class="pill">${n} change${n === 1 ? "" : "s"}</span>
     <label class="tog" title="Every valid edit is sent to open game tabs within 250 ms"><input type="checkbox" id="link" ${liveLink ? "checked" : ""}/> Live link to game ${gamesSeen ? `(${gamesSeen} seen)` : ""}</label>
     <span class="grow"></span>
-    <a class="btn ghost" href="./index.html" target="crown-game">Open game</a>
+    <a class="btn ghost" href="./index.html" ${DEV ? 'target="crown-game"' : ""}>Open game</a>
     ${DEV ? '<button class="btn" id="save" title="Write game/content/*.json">Save to files</button>' : ""}
     <button class="btn ghost" id="export">Export patch</button>
     <button class="btn ghost" id="revert" ${n ? "" : "disabled"}>Revert</button>
@@ -207,7 +217,7 @@ function renderTop(): void {
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `balance-patch-${contentHash(draft)}.json` });
     a.click();
   };
-  document.getElementById("revert")!.onclick = () => { if (confirm("Discard all unsaved edits?")) { draft = clone(baseline); onEdit(); renderMain(); } };
+  twoStep(document.getElementById("revert")!, () => { draft = clone(baseline); onEdit(); renderMain(); toast("Reverted to saved"); }, "Discard all edits?");
 }
 
 async function saveFiles(): Promise<void> {
@@ -265,20 +275,21 @@ function dataView(f: string): string {
       ${nested.map(([k, x]) => (f === "weapons" && k === "evolved" ? `<div class="blk"><h4>evolved (${esc(String(get(draft, [f, sel, "evolvedName"])))})</h4>${table([f, sel], [["evolved", x]])}</div>` : block([f, sel, k], x, k))).join("")}</section>` : "";
   setTimeout(() => {
     document.querySelector<HTMLButtonElement>("[data-dup]")?.addEventListener("click", () => {
-      const id = prompt("New id (lowercase, dashes)", `${sel}-2`);
-      if (!id || (draft[f] as Raw)[id]) return;
+      let n = 2;
+      while ((draft[f] as Raw)[`${sel}-${n}`]) n++;
+      const id = `${sel}-${n}`;
       (draft[f] as Raw)[id] = clone((draft[f] as Raw)[sel]);
       selected[f] = id;
       onEdit();
       renderMain();
     });
-    document.querySelector<HTMLButtonElement>("[data-del]")?.addEventListener("click", () => {
-      if (!confirm(`Delete ${sel}? References to it will show as issues.`)) return;
+    const del = document.querySelector<HTMLButtonElement>("[data-del]");
+    if (del) twoStep(del, () => {
       delete (draft[f] as Raw)[sel];
       selected[f] = Object.keys(draft[f] as Raw)[0];
       onEdit();
       renderMain();
-    });
+    }, `Delete ${sel}?`);
   });
   return `<h2>${NAV.find((n) => n[0] === f)![1]}</h2>${intro}${table([f], rows, { selectable: f, ...extra })}${detail}`;
 }
@@ -312,7 +323,7 @@ function refreshDerived(): void {
 function curvesView(main: HTMLElement): void {
   if (!valid.ok) { main.innerHTML = '<p class="intro">Fix the issues to see curves.</p>'; return; }
   const c = valid.content;
-  const minute = Number(sessionStorage.getItem("ttkMin") ?? 8);
+  const minute = Number(store.get("ttkMin") ?? 8);
   const weapons = Object.keys(c.weapons), enemies = Object.keys(c.enemies);
   const t = (w: string, lv: number, e: string) => ttk(c, w, lv, e, minute * 60);
   const cellc = (s: number) => {
@@ -332,7 +343,7 @@ function curvesView(main: HTMLElement): void {
   lineChart(document.getElementById("c-dps")!, weapons.map((w, i) => ({ name: c.weapons[w].name, color: SERIES[i % 8], points: weaponTable(c, w).map((r, k) => [k + 1, r.dps] as [number, number]) })), { xLabel: "level (6 = evolved)", yLabel: "dps", height: 240 });
   const need = xpSeries(c).per;
   lineChart(document.getElementById("c-xp")!, [{ name: "XP supply / min", color: SERIES[0], points: xpSupply(c) }, { name: "XP for level 5·min", color: SERIES[1], points: Array.from({ length: 16 }, (_, m) => [m, need[Math.min(need.length - 1, Math.max(0, m * 5))][1]] as [number, number]) }], { xLabel: "minute", height: 240 });
-  (document.getElementById("ttkmin") as HTMLInputElement).onchange = (e) => { sessionStorage.setItem("ttkMin", (e.target as HTMLInputElement).value); curvesView(main); };
+  (document.getElementById("ttkmin") as HTMLInputElement).onchange = (e) => { store.set("ttkMin", (e.target as HTMLInputElement).value); curvesView(main); };
 }
 
 // ---------- simulate ----------
@@ -364,7 +375,7 @@ function runBatch(raw: unknown, specs: RunSpec[], onProgress: (n: number) => voi
 function simulateView(main: HTMLElement): void {
   const c = valid.ok ? valid.content : null;
   const heroes = Object.keys((draft.heroes as Raw) ?? {});
-  const opts = JSON.parse(sessionStorage.getItem("simOpts") ?? "null") ?? { runs: 48, heroes, policy: "greedy", skill: 1, compare: true };
+  const opts = JSON.parse(store.get("simOpts") ?? "null") ?? { runs: 48, heroes, policy: "greedy", skill: 1, compare: true };
   main.innerHTML = `<h2>Simulate</h2><p class="intro">Seeded bot runs in background workers. The same seeds run on the saved and the edited numbers, so differences come from your edit, not luck.</p>
     <div class="simctl">
       <label>Runs <input id="s-runs" class="cell n" value="${opts.runs}"/></label>
@@ -384,7 +395,7 @@ function simulateView(main: HTMLElement): void {
       compare: (document.getElementById("s-cmp") as HTMLInputElement).checked,
     };
     if (!o.heroes.length) return toast("Pick at least one hero");
-    sessionStorage.setItem("simOpts", JSON.stringify(o));
+    store.set("simOpts", JSON.stringify(o));
     const specs: RunSpec[] = Array.from({ length: o.runs }, (_, i) => ({ hero: o.heroes[i % o.heroes.length], seed: `studio-${i}`, bot: { policy: o.policy as "greedy", skill: o.skill } }));
     sims = { running: true, progress: 0 };
     simulateView(main);
@@ -494,24 +505,22 @@ async function liveView(main: HTMLElement): Promise<void> {
     }
   };
   void hist();
-  document.getElementById("lv-pub")!.onclick = async () => {
+  twoStep(document.getElementById("lv-pub")!, async () => {
     const note = (document.getElementById("lv-note") as HTMLInputElement).value.trim();
     if (!note) return toast("Add a note so the history says what changed");
-    if (!confirm("Publish to all players now?")) return;
     try { const r = await api.publish(patch ?? {}, note, contentHash(draft)); toast(`Published #${r.id}`); liveView(main); } catch (e) { toast((e as Error).message); }
-  };
-  document.getElementById("lv-off")!.onclick = async () => {
-    if (!confirm("Players go back to the bundled numbers. Continue?")) return;
+  }, "Publish to all players?");
+  twoStep(document.getElementById("lv-off")!, async () => {
     try { await api.disable(); toast("Live config off"); liveView(main); } catch (e) { toast((e as Error).message); }
-  };
+  }, "Back to bundled numbers?");
 }
 
 // ---------- real player stats ----------
 async function statsView(main: HTMLElement): Promise<void> {
-  const hours = Number(sessionStorage.getItem("statsHours") ?? 168);
+  const hours = Number(store.get("statsHours") ?? 168);
   main.innerHTML = `<h2>Player stats</h2><p class="intro">What real players did in the 3D client: the check on everything above. Needs an admin session (sign in at <a href="/admin" target="_blank">/admin</a>).</p>
     <div class="simctl"><label>Range <select id="st-h">${[24, 72, 168].map((h) => `<option value="${h}" ${h === hours ? "selected" : ""}>Last ${h} h</option>`).join("")}</select></label></div><div id="st-out" class="note">Loading…</div>`;
-  (document.getElementById("st-h") as HTMLSelectElement).onchange = (e) => { sessionStorage.setItem("statsHours", (e.target as HTMLSelectElement).value); statsView(main); };
+  (document.getElementById("st-h") as HTMLSelectElement).onchange = (e) => { store.set("statsHours", (e.target as HTMLSelectElement).value); statsView(main); };
   try {
     const s = await api.stats(hours);
     const out = document.getElementById("st-out")!;
@@ -538,6 +547,17 @@ function changesView(): string {
   };
   if (d !== undefined) walk(d, []);
   return `<h2>Changes</h2><p class="intro">Everything that differs from the saved files.</p>${lines.length ? `<table class="grid ro"><tr><th>Field</th><th>Saved</th><th>Edited</th></tr>${lines.join("")}</table>` : '<p class="note">No changes.</p>'}`;
+}
+
+/** In-page two-step confirm (the artifact sandbox ignores window.confirm/prompt): first click arms, second runs. */
+function twoStep(btn: HTMLElement, run: () => void, armed = "Click again to confirm"): void {
+  btn.onclick = () => {
+    if (btn.dataset.armed) { delete btn.dataset.armed; run(); return; }
+    const label = btn.textContent;
+    btn.dataset.armed = "1";
+    btn.textContent = armed;
+    setTimeout(() => { if (btn.dataset.armed) { delete btn.dataset.armed; btn.textContent = label; } }, 3000);
+  };
 }
 
 function toast(text: string): void {

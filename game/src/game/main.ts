@@ -60,7 +60,7 @@ function showTitle() {
     play: (h) => startRun(h),
     select: (h) => { save.hero = h; persist(); sfx.click(); view.setContent(content, h); showTitle(); },
     toggle: (k, v) => { save[k] = v; persist(); setMuted(!save.sound); view.shakeEnabled = save.shake; },
-    studio: DEV ? () => window.open(new URL("studio.html", location.href).toString(), "crown-studio") : undefined,
+    studio: DEV || import.meta.env.VITE_STUDIO === "1" ? () => location.assign(new URL("studio.html", location.href).toString()) : undefined,
   });
 }
 
@@ -200,6 +200,11 @@ view.ready.then(() => {
       view.render(demo, demoAcc / TICK, dt);
     }
   });
+}).catch((e) => {
+  // No WebGPU and no WebGL 2 (or the browser blocked them): say so instead of a blank screen.
+  console.error(e);
+  document.getElementById("screen")!.innerHTML =
+    '<div class="panel title"><h1 style="font-size:40px">CROWN SURVIVORS</h1><p>This browser could not start 3D graphics (WebGPU or WebGL 2).</p><p class="meta-line">Try a current Chrome, Edge, Safari or Firefox with hardware acceleration on.</p></div>';
 });
 
 // ---- Live balance: remote config at boot, Balance Studio edits over a BroadcastChannel in dev ----
@@ -224,7 +229,12 @@ function applyContent(raw: unknown, source: string): string[] | null {
   return null;
 }
 
-const channel = "BroadcastChannel" in window ? new BroadcastChannel("crown-balance") : null;
+let channel: BroadcastChannel | null = null;
+try {
+  channel = new BroadcastChannel("crown-balance");
+} catch {
+  channel = null; // sandboxed frames may refuse it; live link is a dev convenience
+}
 channel?.addEventListener("message", (e: MessageEvent) => {
   const m = e.data as { type: string; raw?: unknown };
   if (m.type === "content") {
