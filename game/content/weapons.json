@@ -1,0 +1,104 @@
+{
+  "bolt": {
+    "name": "Scepter Bolt",
+    "desc": "Shoots the nearest foe",
+    "kind": "projectile",
+    "color": "#ffd23f",
+    "evolvesWith": "tome",
+    "evolvedName": "Royal Barrage",
+    "upgradeNotes": ["", "+dmg, faster", "+1 bolt", "+dmg, faster", "+1 bolt, pierce"],
+    "levels": [
+      { "damage": 14, "cooldown": 0.8, "count": 1, "pierce": 1, "speed": 300, "radius": 5, "range": 150, "life": 1.2, "spread": 0.16, "knockback": 25 },
+      { "damage": 18, "cooldown": 0.75, "count": 1, "pierce": 1, "speed": 300, "radius": 5, "range": 150, "life": 1.2, "spread": 0.16, "knockback": 25 },
+      { "damage": 22, "cooldown": 0.7, "count": 2, "pierce": 1, "speed": 300, "radius": 5, "range": 150, "life": 1.2, "spread": 0.16, "knockback": 25 },
+      { "damage": 26, "cooldown": 0.6, "count": 2, "pierce": 1, "speed": 300, "radius": 5, "range": 150, "life": 1.2, "spread": 0.16, "knockback": 25 },
+      { "damage": 30, "cooldown": 0.55, "count": 3, "pierce": 2, "speed": 300, "radius": 5, "range": 150, "life": 1.2, "spread": 0.16, "knockback": 25 }
+    ],
+    "evolved": { "damage": 24, "cooldown": 0.4, "count": 5, "pierce": 4, "speed": 300, "radius": 5, "range": 150, "life": 1.2, "spread": 0.16, "knockback": 25 }
+  },
+  "orb": {
+    "name": "Orbit Coins",
+    "desc": "Coins circle you",
+    "kind": "orbit",
+    "color": "#e0a526",
+    "evolvesWith": "magnet",
+    "evolvedName": "Golden Halo",
+    "upgradeNotes": ["", "+1 coin", "+dmg", "+1 coin", "+2 coins"],
+    "levels": [
+      { "damage": 9, "count": 1, "orbitRadius": 48, "spin": 3, "radius": 8, "rehit": 0.4, "knockback": 40 },
+      { "damage": 12, "count": 2, "orbitRadius": 48, "spin": 3, "radius": 8, "rehit": 0.4, "knockback": 40 },
+      { "damage": 15, "count": 2, "orbitRadius": 48, "spin": 3, "radius": 8, "rehit": 0.4, "knockback": 40 },
+      { "damage": 18, "count": 3, "orbitRadius": 48, "spin": 3, "radius": 8, "rehit": 0.4, "knockback": 40 },
+      { "damage": 21, "count": 5, "orbitRadius": 48, "spin": 3, "radius": 8, "rehit": 0.4, "knockback": 40 }
+    ],
+    "evolved": { "damage": 20, "count": 8, "orbitRadius": 75, "spin": 4, "radius": 8, "rehit": 0.4, "knockback": 40 }
+  },
+  "rain": {
+    "name": "Gold Rain",
+    "desc": "Damaging gold pools",
+    "kind": "pool",
+    "color": "#ffb13d",
+    "evolvesWith": "area",
+    "evolvedName": "Midas Flood",
+    "upgradeNotes": ["", "+size & dmg", "+1 pool", "+size & dmg", "+1 pool"],
+    "levels": [
+      { "damage": 7, "cooldown": 3, "count": 1, "radius": 29, "life": 2.6, "tick": 0.4, "range": 250, "scatter": 100 },
+      { "damage": 9, "cooldown": 3, "count": 1, "radius": 32, "life": 2.6, "tick": 0.4, "range": 250, "scatter": 100 },
+      { "damage": 11, "cooldown": 3, "count": 2, "radius": 35, "life": 2.6, "tick": 0.4, "range": 250, "scatter": 100 },
+      { "damage": 13, "cooldown": 3, "count": 2, "radius": 38, "life": 2.6, "tick": 0.4, "range": 250, "scatter": 100 },
+      { "damage": 15, "cooldown": 3, "count": 3, "radius": 41, "life": 2.6, "tick": 0.4, "range": 250, "scatter": 100 }
+    ],
+    "evolved": { "damage": 16, "cooldown": 2, "count": 5, "radius": 46, "life": 3.5, "tick": 0.4, "range": 250, "scatter": 100, "slow": 0.5 }
+  },
+  "aura": {
+    "name": "Royal Aura",
+    "desc": "Burns nearby foes",
+    "kind": "aura",
+    "color": "#ff6b5a",
+    "evolvesWith": "armor",
+    "evolvedName": "Throne Aura",
+    "upgradeNotes": ["", "+radius", "+dmg", "+radius", "+dmg & knockback"],
+    "levels": [
+      { "damage": 4, "radius": 38, "tick": 0.5, "knockback": 15 },
+      { "damage": 5, "radius": 44, "tick": 0.5, "knockback": 15 },
+      { "damage": 7, "radius": 52, "tick": 0.5, "knockback": 15 },
+      { "damage": 8, "radius": 58, "tick": 0.5, "knockback": 15 },
+      { "damage": 10, "radius": 68, "tick": 0.5, "knockback": 50 }
+    ],
+    "evolved": { "damage": 16, "radius": 95, "tick": 0.5, "knockback": 50, "heal": 0.6 }
+  },
+  "boom": {
+    "name": "Crown Boomerang",
+    "desc": "Thrown crown returns",
+    "kind": "boomerang",
+    "color": "#c9a0ff",
+    "evolvesWith": "boots",
+    "evolvedName": "Crown Storm",
+    "upgradeNotes": ["", "+dmg", "+1 crown", "+dmg", "+1 crown, range"],
+    "levels": [
+      { "damage": 14, "cooldown": 1.6, "count": 1, "speed": 240, "radius": 9, "life": 1.6, "rehit": 0.35, "knockback": 35, "returnSpeed": 600, "range": 150 },
+      { "damage": 18, "cooldown": 1.6, "count": 1, "speed": 240, "radius": 9, "life": 1.6, "rehit": 0.35, "knockback": 35, "returnSpeed": 600, "range": 150 },
+      { "damage": 22, "cooldown": 1.6, "count": 2, "speed": 240, "radius": 9, "life": 1.6, "rehit": 0.35, "knockback": 35, "returnSpeed": 600, "range": 150 },
+      { "damage": 26, "cooldown": 1.6, "count": 2, "speed": 240, "radius": 9, "life": 1.6, "rehit": 0.35, "knockback": 35, "returnSpeed": 600, "range": 150 },
+      { "damage": 30, "cooldown": 1.6, "count": 3, "speed": 240, "radius": 9, "life": 1.6, "rehit": 0.35, "knockback": 35, "returnSpeed": 600, "range": 150 }
+    ],
+    "evolved": { "damage": 26, "cooldown": 1.1, "count": 6, "speed": 240, "radius": 9, "life": 2.2, "rehit": 0.35, "knockback": 35, "returnSpeed": 600, "range": 150 }
+  },
+  "zap": {
+    "name": "Thunder Block",
+    "desc": "Lightning strikes foes",
+    "kind": "strike",
+    "color": "#9fd3ff",
+    "evolvesWith": "luck",
+    "evolvedName": "Storm Block",
+    "upgradeNotes": ["", "+1 strike", "+dmg", "+1 strike", "+2 strikes"],
+    "levels": [
+      { "damage": 19, "cooldown": 2.2, "count": 2 },
+      { "damage": 24, "cooldown": 2.2, "count": 3 },
+      { "damage": 29, "cooldown": 2.2, "count": 3 },
+      { "damage": 34, "cooldown": 2.2, "count": 4 },
+      { "damage": 39, "cooldown": 2.2, "count": 6 }
+    ],
+    "evolved": { "damage": 40, "cooldown": 1.2, "count": 10, "chainRadius": 40, "chainFactor": 0.5 }
+  }
+}

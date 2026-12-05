@@ -1,0 +1,50 @@
+{
+  "king-cube": {
+    "name": "King Cube",
+    "desc": "Balanced royal. Starts with Scepter Bolt.",
+    "color": "#e0a526",
+    "accent": "#9c6a12",
+    "startWeapon": "bolt",
+    "maxHp": 100,
+    "moveSpeed": 1,
+    "price": 0,
+    "perk": "+10% XP",
+    "effects": [{ "stat": "xpGain", "op": "mul", "value": 1.1 }]
+  },
+  "ruby-knight": {
+    "name": "Ruby Knight",
+    "desc": "Tanky brawler. Starts with Royal Aura.",
+    "color": "#c8452f",
+    "accent": "#7d2618",
+    "startWeapon": "aura",
+    "maxHp": 140,
+    "moveSpeed": 0.9,
+    "price": 500,
+    "perk": "+1 Armor",
+    "effects": [{ "stat": "armor", "op": "add", "value": 1 }]
+  },
+  "mint-mage": {
+    "name": "Mint Mage",
+    "desc": "Glass cannon. Starts with Thunder Block.",
+    "color": "#5fae7a",
+    "accent": "#2f6b44",
+    "startWeapon": "zap",
+    "maxHp": 80,
+    "moveSpeed": 1,
+    "price": 1600,
+    "perk": "+20% Area",
+    "effects": [{ "stat": "area", "op": "mul", "value": 1.2 }]
+  },
+  "shadow-rogue": {
+    "name": "Shadow Rogue",
+    "desc": "Fast & lucky. Starts with Crown Boomerang.",
+    "color": "#4a3a5a",
+    "accent": "#1a1020",
+    "startWeapon": "boom",
+    "maxHp": 90,
+    "moveSpeed": 1.2,
+    "price": 1000,
+    "perk": "+15% Crit",
+    "effects": [{ "stat": "crit", "op": "add", "value": 0.15 }]
+  }
+}

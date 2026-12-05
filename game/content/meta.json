@@ -1,0 +1,11 @@
+{
+  "might": { "name": "Might", "desc": "+5% damage", "cost": 90, "maxLevel": 10, "effects": [{ "stat": "damage", "op": "add", "value": 0.05 }] },
+  "hp": { "name": "Vitality", "desc": "+10 max HP", "cost": 75, "maxLevel": 10, "effects": [{ "stat": "maxHp", "op": "add", "value": 10 }] },
+  "armor": { "name": "Plating", "desc": "+1 armor", "cost": 180, "maxLevel": 3, "effects": [{ "stat": "armor", "op": "add", "value": 1 }] },
+  "speed": { "name": "Swiftness", "desc": "+4% speed", "cost": 90, "maxLevel": 5, "effects": [{ "stat": "moveSpeed", "op": "add", "value": 0.04 }] },
+  "magnet": { "name": "Attraction", "desc": "+15% pickup", "cost": 60, "maxLevel": 5, "effects": [{ "stat": "magnet", "op": "add", "value": 0.15 }] },
+  "greed": { "name": "Greed", "desc": "+15% gold", "cost": 120, "maxLevel": 5, "effects": [{ "stat": "greed", "op": "add", "value": 0.15 }] },
+  "reroll": { "name": "Reroll", "desc": "+1 reroll/run", "cost": 150, "maxLevel": 3, "effects": [{ "stat": "rerolls", "op": "add", "value": 1 }] },
+  "choice": { "name": "Insight", "desc": "+1 card choice", "cost": 600, "maxLevel": 1, "effects": [{ "stat": "choices", "op": "add", "value": 1 }] },
+  "revive": { "name": "Revive", "desc": "Revive once/run", "cost": 750, "maxLevel": 1, "effects": [{ "stat": "revives", "op": "add", "value": 1 }] }
+}

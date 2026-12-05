@@ -53,6 +53,11 @@ export interface Run {
   embers: number | null;
   death_cause: string | null;
   build: { w: Record<string, number>; ps: Record<string, number>; evo: Record<string, number>; inf: Record<string, number> };
+  /** 3D client only (game/): which client, which live balance config, and what its drafts offered. */
+  client: string | null;
+  balance_version: number | null;
+  balance_hash: string | null;
+  offers: Record<string, number> | null;
 }
 
 export interface TelemetryInput {
@@ -70,6 +75,8 @@ const HERO_RE = /^[a-z0-9_-]{1,32}$/i;
 const EVENT_RE = /^[a-z0-9-]{1,40}$/;
 const KEY_RE = /^[a-z0-9:_-]{1,48}$/i;
 const CAUSE_RE = /^[a-z_]{1,24}$/;
+const CLIENT_RE = /^[a-z0-9-]{1,16}$/;
+const HASH_RE = /^[0-9a-f]{8}$/;
 const MAX_KEYS = 600;
 
 const isInt = (v: unknown, min: number, max: number): v is number =>
@@ -146,12 +153,20 @@ function validateRun(r: unknown): V<Run> {
   const b = isObj(r.build) ? r.build : {};
   const w = intMap(b.w, 9999), ps = intMap(b.ps, 9999), evo = intMap(b.evo, 9999), inf = intMap(b.inf, 9999);
   if (!w || !ps || !evo || !inf) return { ok: false, error: "run.build is malformed" };
+  const client = r.client ?? null;
+  if (client !== null && (typeof client !== "string" || !CLIENT_RE.test(client))) return { ok: false, error: "run.client is malformed" };
+  if (!optInt(r.balance_version, 0, 2_000_000_000)) return { ok: false, error: "run.balance_version out of range" };
+  const balance_hash = r.balance_hash ?? null;
+  if (balance_hash !== null && (typeof balance_hash !== "string" || !HASH_RE.test(balance_hash))) return { ok: false, error: "run.balance_hash is malformed" };
+  const offers = r.offers == null ? null : intMap(r.offers, 9999);
+  if (r.offers != null && !offers) return { ok: false, error: "run.offers is malformed" };
   return {
     ok: true,
     value: {
       mode: r.mode, event_id, hero: r.hero, result: r.result, time_s: r.time_s, kills: r.kills, level: r.level,
       gold_earned: r.gold_earned, curse: r.curse ?? null, bosses: r.bosses ?? null, crowns: r.crowns ?? null,
       rituals: r.rituals ?? null, night_rank: r.night_rank ?? null, embers: r.embers ?? null, death_cause, build: { w, ps, evo, inf },
+      client, balance_version: (r.balance_version as number | null | undefined) ?? null, balance_hash, offers,
     },
   };
 }
@@ -230,14 +245,16 @@ export async function recordTelemetry(
       const r = t.run;
       const ins = await c.query(
         `INSERT INTO telemetry_runs (install_id, session_id, user_id, mode, event_id, hero, result, time_s, kills, level,
-           gold_earned, curse, bosses, crowns, rituals, night_rank, embers, death_cause, build)
-         SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19
+           gold_earned, curse, bosses, crowns, rituals, night_rank, embers, death_cause, build,
+           client, balance_version, balance_hash, offers)
+         SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $21, $22, $23, $24
          WHERE NOT EXISTS (
            SELECT 1 FROM telemetry_runs
            WHERE install_id = $1 AND created_at > now() - make_interval(secs => $20)
          )`,
         [t.install_id, t.session_id, userId, r.mode, r.event_id, r.hero, r.result, r.time_s, r.kills, r.level, r.gold_earned,
-          r.curse, r.bosses, r.crowns, r.rituals, r.night_rank, r.embers, r.death_cause, JSON.stringify(r.build), RUN_MIN_GAP_SECONDS],
+          r.curse, r.bosses, r.crowns, r.rituals, r.night_rank, r.embers, r.death_cause, JSON.stringify(r.build), RUN_MIN_GAP_SECONDS,
+          r.client, r.balance_version, r.balance_hash, r.offers === null ? null : JSON.stringify(r.offers)],
       );
       ranStored = ins.rowCount === 1;
     }

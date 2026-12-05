@@ -1,0 +1,73 @@
+{
+  "moveSpeed": 110,
+  "magnet": 72,
+  "pickupRadius": 14,
+  "crit": 0.03,
+  "critMult": 2,
+  "invulnerable": 0.6,
+  "contactPad": 8,
+  "damageVariance": 0.1,
+  "statLimits": {
+    "cooldown": {
+      "min": 0.5
+    },
+    "crit": {
+      "max": 0.75
+    }
+  },
+  "xpCurve": {
+    "base": 4,
+    "perLevel": 3.2,
+    "steps": [
+      {
+        "after": 12,
+        "add": 3
+      },
+      {
+        "after": 25,
+        "add": 6
+      }
+    ]
+  },
+  "slots": {
+    "weapons": 4,
+    "passives": 4
+  },
+  "draft": {
+    "choices": 3,
+    "weights": {
+      "weaponUpgrade": 3,
+      "newWeapon": 2,
+      "passiveUpgrade": 2,
+      "newPassive": 1.5
+    },
+    "bonusChance": 0.8,
+    "coinSackGold": 25,
+    "feastHeal": 0.3,
+    "coinSackWeight": 0.8,
+    "feastWeight": {
+      "below30": 4,
+      "below60": 2,
+      "otherwise": 0.7
+    }
+  },
+  "drops": {
+    "goldChance": 0.045,
+    "heartChance": 0.004,
+    "heartHeal": 20,
+    "magnetEvery": 40,
+    "eliteGold": 8,
+    "bossGold": 100,
+    "chestGold": 20,
+    "chestExtra": {
+      "three": 0.2,
+      "two": 0.4
+    },
+    "goldPerKills": 30
+  },
+  "revive": {
+    "hp": 0.5,
+    "invulnerable": 2,
+    "clearRadius": 160
+  }
+}

@@ -4,6 +4,9 @@ Static **Crown Survivors Classic** plus a Hono leaderboard API (Sign in with X, 
 
 The game lives at `/` (`public/index.html`). The API is under `/api/*` with Better Auth at `/api/auth/*`.
 
+**Crown Survivors 3D** (the Three.js rebuild, branch `rebuild/threejs`) lives in [`game/`](game/README.md) and is
+served at `/3d`, with Balance Studio at `/studio`.
+
 ## Quick start
 
 ```bash
@@ -18,6 +21,7 @@ cd api && npx vercel dev       # game + API on one origin (usually http://localh
 | Path | Purpose |
 | --- | --- |
 | `public/` | Static game (Classic + seasonal event modes) |
+| `game/` | Crown Survivors 3D: Three.js client, deterministic sim, content data, Balance Studio ([README](game/README.md)) |
 | `api/` | Leaderboard API (Vercel serverless via `api/index.ts`) |
 | `api/_src`, `api/_scripts`, `api/_test` | API code, CLI scripts and tests (`_` prefix keeps Vercel from deploying each file as a function) |
 | `docs/` | Development guide, event notes and art rules |

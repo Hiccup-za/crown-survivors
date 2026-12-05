@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#1d1420" />
+    <title>Crown Survivors 3D</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <canvas id="view"></canvas>
+    <div id="fx"></div>
+    <div id="hud" hidden>
+      <div class="xpbar"><div class="xpfill"></div><span class="lvl">LV 1</span></div>
+      <div class="hud-top">
+        <div class="hpbox"><div class="hpbar"><div class="hpfill"></div></div><span class="hptext">100</span></div>
+        <div class="timer">0:00</div>
+        <div class="counts"><span class="kills">0</span> <span class="gold">0</span></div>
+      </div>
+      <div class="bossbar" hidden><span class="bossname"></span><div class="bosshp"><div class="bossfill"></div></div></div>
+      <div class="build"></div>
+      <div class="banner"></div>
+      <button class="pausebtn" aria-label="Pause">II</button>
+    </div>
+    <div id="joy" hidden><div class="knob"></div></div>
+    <div id="screen"></div>
+    <script type="module" src="/src/game/main.ts"></script>
+  </body>
+</html>

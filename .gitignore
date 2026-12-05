@@ -5,3 +5,4 @@ node_modules
 api/node_modules
 .DS_Store
 dev/reports/
+public/3d/

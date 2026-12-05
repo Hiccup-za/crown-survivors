@@ -144,3 +144,20 @@ QA on localhost or a preview deployment (ignored on `crown-survivors.vercel.app`
 `?event=harvest-2026` forces the event live, and `?event=ended` shows the post-event title and archive.
 The API still enforces the real window for submissions. `?sheet=halloween` opens the enemy review sheet: every event enemy, all
 frames, tells and silhouettes, drawn by the live code. The art rules are in [sprite-kit.md](sprite-kit.md).
+
+## Live balance (3D client)
+
+Migration `006_balance.sql` adds `balance_configs` (published remote-config patches, at most one active) and four
+columns to `telemetry_runs`: `client`, `balance_version`, `balance_hash`, `offers`.
+
+| Route | Who | What |
+| --- | --- | --- |
+| `GET /api/balance` | anyone | `{version, patch, note, hash}` of the active patch (`version` 0 = none) |
+| `GET /api/admin/balance` | admin | Every published patch, newest first |
+| `POST /api/admin/balance` | admin | `{patch, note, hash}`: publish and make active |
+| `POST /api/admin/balance/:id/activate` | admin | Roll back to an earlier patch |
+| `POST /api/admin/balance/off` | admin | No active patch: players get the bundled numbers |
+| `GET /api/admin/balance/stats` | admin | `?hours=` or `?from=&to=`, `client` (default `three`), optional `version`: runs, win rate per version and hero, deaths by minute, causes, item pick and win rates |
+
+The server checks a patch's shape and size only; the game validates the merged content with its own schema and
+ignores a patch that fails. See [game/README.md](../game/README.md) for the workflow.

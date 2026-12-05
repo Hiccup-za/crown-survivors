@@ -51,7 +51,7 @@ describe("integration", { skip: !DB && "DATABASE_URL is not set" }, () => {
     emails = [];
     resendStatus = 200;
     await pool.query(`TRUNCATE "user", verification, telemetry_runs, telemetry_sessions, player_snapshots,
-      telemetry_limits, telemetry_ip_installs, player_saves, player_save_devices, save_limits CASCADE`);
+      telemetry_limits, telemetry_ip_installs, player_saves, player_save_devices, save_limits, balance_configs CASCADE`);
   });
 
   const requestLink = (email: string, callbackURL = "/admin") =>
@@ -324,6 +324,84 @@ describe("integration", { skip: !DB && "DATABASE_URL is not set" }, () => {
       assert.deepEqual(await (await ping(1, ip, true)).json(), { ok: true, run: true });
       assert.deepEqual(await (await ping(1, ip, true)).json(), { ok: true, run: false });
       assert.equal(await count(`SELECT count(*) AS n FROM telemetry_runs`), 1);
+    });
+  });
+
+  describe("live balance (3D client)", () => {
+    const admin = async () => {
+      await pool.query(`INSERT INTO "user" (id, name, email, "emailVerified") VALUES ('adm', 'Admin', $1, true)`, [ADMIN]);
+      await pool.query(`INSERT INTO session (id, "expiresAt", token, "userId") VALUES ('sa', now() + interval '1 day', 'tok-admin', 'adm')`);
+      return { Authorization: "Bearer tok-admin", "Content-Type": "application/json" };
+    };
+    const publish = (headers: Record<string, string>, body: unknown) =>
+      app.request(`${BASE}/api/admin/balance`, { method: "POST", headers, body: JSON.stringify(body) });
+
+    test("no live config answers version 0", async () => {
+      assert.deepEqual(await (await app.request(`${BASE}/api/balance`)).json(), { version: 0, patch: null, note: null, hash: null });
+    });
+
+    test("publishing needs an admin", async () => {
+      assert.equal((await publish({ "Content-Type": "application/json" }, { patch: {}, note: "x" })).status, 401);
+    });
+
+    test("publish, read back, roll back and turn off", async () => {
+      const h = await admin();
+      const a = await publish(h, { patch: { weapons: { bolt: { evolved: { damage: 30 } } } }, note: "Barrage +25%", hash: "0123abcd" });
+      assert.equal(a.status, 201);
+      const idA = (await a.json()).id;
+      const b = await publish(h, { patch: { enemies: { bat: { hp: 5 } } }, note: "Bats softer", hash: null });
+      const idB = (await b.json()).id;
+      let live = await (await app.request(`${BASE}/api/balance`)).json();
+      assert.equal(live.version, idB);
+      assert.deepEqual(live.patch, { enemies: { bat: { hp: 5 } } });
+      assert.equal((await app.request(`${BASE}/api/admin/balance/${idA}/activate`, { method: "POST", headers: h })).status, 200);
+      live = await (await app.request(`${BASE}/api/balance`)).json();
+      assert.equal(live.version, idA);
+      assert.equal(live.note, "Barrage +25%");
+      const hist = await (await app.request(`${BASE}/api/admin/balance`, { headers: h })).json();
+      assert.deepEqual(hist.configs.map((c: { id: number; active: boolean }) => [c.id, c.active]), [[idB, false], [idA, true]]);
+      assert.equal((await app.request(`${BASE}/api/admin/balance/off`, { method: "POST", headers: h })).status, 200);
+      assert.equal((await (await app.request(`${BASE}/api/balance`)).json()).version, 0);
+    });
+
+    test("bad patches are refused", async () => {
+      const h = await admin();
+      assert.equal((await publish(h, { patch: { secrets: {} }, note: "x" })).status, 400);
+      assert.equal((await publish(h, { patch: { weapons: [] }, note: "x" })).status, 400);
+      assert.equal((await publish(h, { patch: {}, note: "" })).status, 400);
+      assert.equal((await publish(h, { patch: { weapons: { "Bad Id": {} } }, note: "x" })).status, 400);
+    });
+
+    test("3D runs are stored with balance fields and feed pick and win rates", async () => {
+      const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+      const run = (n: number, result: "win" | "death", w: Record<string, number>, offers: Record<string, number>) =>
+        app.request(`${BASE}/api/t`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-forwarded-for": `198.51.100.${n}` },
+          body: JSON.stringify({
+            v: 1, install_id: uuid(n), session_id: uuid(n), touch: false, snap: null,
+            run: { mode: "classic", client: "three", balance_version: 0, balance_hash: "0123abcd", hero: "king-cube", result, time_s: 125, kills: 300,
+              level: 9, gold_earned: 40, death_cause: result === "death" ? "horde" : null, build: { w: { bolt: 5, ...w }, ps: {}, evo: {}, inf: {} }, offers },
+          }),
+        });
+      assert.deepEqual(await (await run(1, "win", { zap: 2 }, { "w:zap": 2, "w:orb": 1 })).json(), { ok: true, run: true });
+      await run(2, "death", {}, { "w:zap": 1 });
+      await run(3, "death", { orb: 1 }, { "w:orb": 3 });
+      const bad = await app.request(`${BASE}/api/t`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ v: 1, install_id: uuid(9), session_id: uuid(9), run: { mode: "classic", client: "Bad Client!", hero: "x", result: "win", time_s: 1, kills: 1, level: 1, gold_earned: 0 } }) });
+      assert.equal(bad.status, 400);
+      const h = await admin();
+      const s = await (await app.request(`${BASE}/api/admin/balance/stats?hours=24`, { headers: h })).json();
+      assert.equal(s.runs, 3);
+      assert.equal(s.wins, 1);
+      assert.deepEqual(s.death_minute, [{ minute: 2, runs: 2 }]);
+      const zap = s.items.find((i: { key: string }) => i.key === "w:zap");
+      assert.equal(zap.runs_offered, 2);
+      assert.equal(zap.picked_runs, 1);
+      assert.equal(zap.pick_rate, 0.5);
+      assert.equal(zap.win_rate_with, 1);
+      assert.equal(zap.win_rate_without, 0);
+      // Classic (2D) runs have no client and never show up here.
+      assert.equal((await (await app.request(`${BASE}/api/admin/balance/stats?hours=24&client=classic`, { headers: h })).json()).runs, 0);
     });
   });
 
