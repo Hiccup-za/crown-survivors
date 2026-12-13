@@ -1079,12 +1079,12 @@ function drawChars(){menuBg();const EV=evLive(),hw=!!EV&&runMode==='halloween',{
   if(it.h){const hy=y+it.pt;txt(it.h,X0+4*U,hy+10*U,12,it.c||MU.lbl,'left',false);txt(it.r,X0+cw-4*U,hy+10*U,10,it.c||MU.lbl,'right',false);x.fillStyle='#c9a66b';x.fillRect(X0,hy+hh-gap-2*U,cw,2*U);continue}
   const i=it.i,c=CH[i],own=S.chars.includes(i),sel=S.char===i,E=c.ev&&EVENTS[c.ev],live=E&&eventOn(c.ev);
   rr(X0,y,cw,rh,10*U,sel?'#ffe58a':'#e9d3a0',sel?'#c8452f':pal.ink,sel?4:2);x.save();x.translate(px+46*U,y+rh/2+4*U);x.scale(U*1.8,U*1.8);heroS(0,0,i,1,sel?clock*8:0,1,false);x.restore();
-  const padR=!own?76*U:(E?52*U:10*U),tw=cw-padR-72*U,st='HP '+c.hp+' · '+c.perk+(S.winsBy[i]?' · ♛'+S.winsBy[i]:'')+(S.pumpkinBy[i]?' · 🎃'+S.pumpkinBy[i]:'');
-  txt(c.n,px+80*U,y+rh*.25,fitSz(c.n,tw,15),MU.ink,'left',false);txt(c.d,px+80*U,y+rh*.5,fitSz(c.d,tw,11),MU.sec,'left',false);txt(st,px+80*U,y+rh*.74,fitSz(st,tw,10),MU.lbl,'left',false);
-  if(E&&own){rr(X0+cw-52*U,y+6*U,44*U,14*U,7*U,E.c,pal.ink,1.5);txt('EVENT',X0+cw-30*U,y+13*U,8,pal.paper,'center',false)}
-  if(!own){rr(X0,y,cw,rh,10*U,'rgba(28,18,10,.26)');const bw=Math.min(cw-16*U,118*U),bx=X0+cw-bw-8*U,by2=y+8*U;rr(bx,by2,bw,22*U,8*U,'rgba(16,10,6,.92)',pal.ink,2);
-   if(E&&!live)txt(E.ic+' EVENT ONLY',bx+bw/2,by2+11*U,10,pal.paper,'center',false);else if(c.night)txt('🔒 NIGHT '+c.night,bx+bw/2,by2+11*U,10,pal.paper,'center',false);else txt('🔒 '+c.p+' gold',bx+bw/2,by2+11*U,11,S.gold>=c.p?pal.gold:pal.paper,'center',false);
-   if(E&&!live)txt(evState(E)==='soon'?'Starts '+fmtD(E.startAt):'Event over',px+80*U,y+rh*.84,9,MU.lbl,'left',false);else if(c.night)txt('Halloween Endless',px+80*U,y+rh*.84,9,'#ffd23f','left',false);else if(E)txt('Limited time event',px+80*U,y+rh*.84,9,'#ffd23f','left',false)}
+  const textX=px+80*U,pillMr=8*U,st='HP '+c.hp+' · '+c.perk+(S.winsBy[i]?' · ♛'+S.winsBy[i]:'')+(S.pumpkinBy[i]?' · 🎃'+S.pumpkinBy[i]:''),statY=y+rh*.74;let nameTw=cw-72*U,descTw=cw-72*U,statTw=cw-72*U,statNote=null,statNoteC=null;
+  if(E&&own){rr(X0+cw-52*U,y+6*U,44*U,14*U,7*U,E.c,pal.ink,1.5);txt('EVENT',X0+cw-30*U,y+13*U,8,pal.paper,'center',false);nameTw-=52*U}
+  if(!own){rr(X0,y,cw,rh,10*U,'rgba(28,18,10,.26)');const pillH=17*U,pillY=y+6*U,pillLbl=E&&!live?(E.ic+' EVENT ONLY'):c.night?('🔒 NIGHT '+c.night):('🔒 '+c.p+' gold');
+   x.font='bold '+Math.round(9*U)+'px "Courier New",Courier,monospace';const pillW=Math.min(cw*.46,x.measureText(pillLbl).width+12*U),pillX=X0+cw-pillMr-pillW;rr(pillX,pillY,pillW,pillH,5*U,'rgba(16,10,6,.92)',pal.ink,1.5);txt(fitTxt(pillLbl,pillW-8*U,9),pillX+pillW/2,pillY+pillH/2,9,E&&!live?pal.paper:(S.gold>=c.p?pal.gold:pal.paper),'center',false);nameTw=Math.max(48*U,pillX-6*U-textX);
+   if(E&&!live){statNote=evState(E)==='soon'?'Starts '+fmtD(E.startAt):'Event over';statNoteC=MU.lbl;statTw=Math.max(56*U,X0+cw-pillMr-x.measureText(statNote).width-8*U-textX)}else if(c.night){statNote='Halloween Endless';statNoteC='#ffd23f';statTw=Math.max(56*U,X0+cw-pillMr-x.measureText(statNote).width-8*U-textX)}else if(E){statNote='Limited time';statNoteC='#ffd23f';statTw=Math.max(56*U,X0+cw-pillMr-x.measureText(statNote).width-8*U-textX)}}
+  txt(fitTxt(c.n,nameTw,15),textX,y+rh*.25,fitSz(c.n,nameTw,15),MU.ink,'left',false);txt(fitTxt(c.d,descTw,11),textX,y+rh*.5,fitSz(c.d,descTw,11),MU.sec,'left',false);txt(fitTxt(st,statTw,10),textX,statY,fitSz(st,statTw,10),MU.lbl,'left',false);if(statNote)txt(statNote,X0+cw-pillMr,statY,9,statNoteC,'right',false);
   const vy=Math.max(y,top);chs.rows.push({i,x:X0,y:vy,w:cw,h:Math.min(y+rh,top+vh)-vy})}
  x.restore();
  if(chs.scroll>1){const g=x.createLinearGradient(0,top,0,top+14*U);g.addColorStop(0,'rgba(243,226,184,1)');g.addColorStop(1,'rgba(243,226,184,0)');x.fillStyle=g;x.fillRect(px+8*U,top,pw-16*U,14*U)}
