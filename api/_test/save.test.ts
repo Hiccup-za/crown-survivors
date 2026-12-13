@@ -1,7 +1,8 @@
 // Cloud save merge and validation (api/_src/save.ts). Pure logic: no database, network or clock.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { canon, emptySave, mergeSaves, metaCost, type Save, validatePush, validateSave, wealth } from "../_src/save.js";
+import { canon, emptySave, mergeSaves, metaCost, META_MAX, type Save, validatePush, validateSave, wealth } from "../_src/save.js";
+import { validateSnapshot } from "../_src/telemetry.js";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 const sv = (o: Partial<Save> = {}): Save => ({ ...emptySave(), ...o });
@@ -60,8 +61,32 @@ test("heroes are the union", () => {
 
 test("upgrade cost is the sum of base * level", () => {
   assert.equal(metaCost({ might: 3 }), 90 + 180 + 270);
+  assert.equal(metaCost({ might: 20 }), (90 * 20 * 21) / 2);
   assert.equal(metaCost({ unknown: 5 }), 0);
   assert.equal(wealth(sv({ gold: 10, meta: { hp: 2 }, chars: [0, 1] })), 10 + 75 + 150 + 500);
+});
+
+test("meta shop ranks merge to the higher tier cap and clamp overflow", () => {
+  const oldCap = sv({ meta: { might: 10, armor: 3, choice: 1 } });
+  const newSave = sv({ meta: { might: 15, armor: 6, choice: 2, reroll: 5 } });
+  const m = mergeSaves(oldCap, newSave, E);
+  assert.equal(m.meta.might, 15);
+  assert.deepEqual(m.meta, { might: 15, armor: 6, choice: 2, reroll: 5 });
+  const cheat = mergeSaves(sv({ meta: { might: 25 } }), sv({ meta: { might: 30 } }), E);
+  assert.equal(cheat.meta.might, META_MAX.might);
+  assert.equal(validateSave(sv({ meta: { might: 12, hp: 8 } })).ok, true);
+  const snap = validateSnapshot({ ...sv(), meta: { might: 22, greed: 10 } });
+  assert.equal(snap.ok, true);
+  if (snap.ok) assert.equal(snap.value.meta.might, META_MAX.might);
+});
+
+test("merging old pre-tier save with new higher-tier progress keeps both upgrades", () => {
+  const cloud = sv({ gold: 5000, meta: { might: 10, hp: 10, armor: 3 } });
+  const device = sv({ gold: 8000, meta: { might: 14, hp: 12, armor: 5, speed: 8 } });
+  const m = mergeSaves(cloud, device, E);
+  assert.deepEqual(m.meta, { might: 14, hp: 12, armor: 5, speed: 8 });
+  assert.equal(m.gold, wealth(cloud) + wealth(device) - metaCost(m.meta));
+  assert.equal(validateSave(m).ok, true);
 });
 
 test("gold earned on both sides is kept", () => {

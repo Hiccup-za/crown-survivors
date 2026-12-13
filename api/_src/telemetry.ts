@@ -1,6 +1,10 @@
 import { createHash } from "node:crypto";
 import type pg from "pg";
+import { clampMeta } from "./meta.js";
 import { pool } from "./db.js";
+
+/** In-run weapon and passive max level (public/index.html WP_MAX / PS_MAX). */
+export const BUILD_WP_PS_MAX = 8;
 
 // First-party telemetry (docs/telemetry.md). One POST carries the session ping, the latest save
 // snapshot and, at run end, the finished run. Data only for our dashboards; never feeds leaderboards.
@@ -111,8 +115,9 @@ export function validateSnapshot(s: unknown): V<Snapshot> {
   if (!isInt(s.kills, 0, 1e12)) return { ok: false, error: "snap.kills out of range" };
   if (!isInt(s.best_s, 0, 86400)) return { ok: false, error: "snap.best_s out of range" };
   if (!isInt(s.max_curse, 0, 5)) return { ok: false, error: "snap.max_curse out of range" };
-  const meta = intMap(s.meta, 999), wins_by = intMap(s.wins_by, 10_000_000), pumpkin_by = intMap(s.pumpkin_by, 1_000_000);
-  if (!meta || !wins_by || !pumpkin_by) return { ok: false, error: "snap.meta/wins_by/pumpkin_by must be {key: int}" };
+  const metaRaw = intMap(s.meta, 999), wins_by = intMap(s.wins_by, 10_000_000), pumpkin_by = intMap(s.pumpkin_by, 1_000_000);
+  if (!metaRaw || !wins_by || !pumpkin_by) return { ok: false, error: "snap.meta/wins_by/pumpkin_by must be {key: int}" };
+  const meta = clampMeta(metaRaw);
   if (!Array.isArray(s.chars) || s.chars.length > 64 || !s.chars.every((c) => isInt(c, 0, 63)))
     return { ok: false, error: "snap.chars must be hero indexes" };
   const cx = isObj(s.codex) ? s.codex : {};
@@ -144,7 +149,7 @@ function validateRun(r: unknown): V<Run> {
   const death_cause = r.death_cause ?? null;
   if (death_cause !== null && (typeof death_cause !== "string" || !CAUSE_RE.test(death_cause))) return { ok: false, error: "run.death_cause is malformed" };
   const b = isObj(r.build) ? r.build : {};
-  const w = intMap(b.w, 9999), ps = intMap(b.ps, 9999), evo = intMap(b.evo, 9999), inf = intMap(b.inf, 9999);
+  const w = intMap(b.w, BUILD_WP_PS_MAX), ps = intMap(b.ps, BUILD_WP_PS_MAX), evo = intMap(b.evo, BUILD_WP_PS_MAX), inf = intMap(b.inf, 9999);
   if (!w || !ps || !evo || !inf) return { ok: false, error: "run.build is malformed" };
   return {
     ok: true,

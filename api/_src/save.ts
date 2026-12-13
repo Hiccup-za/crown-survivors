@@ -1,5 +1,8 @@
 import { pool } from "./db.js";
+import { clampMeta, META_BASE } from "./meta.js";
 import { type Snapshot, validateSnapshot } from "./telemetry.js";
+
+export { META_BASE, META_MAX, clampMeta } from "./meta.js";
 
 // Cloud save for signed-in players (docs/remaining-tasks.md, section 1). One save per X account, in the
 // player_snapshots format plus the fields that snapshots leave out. Every push is merged three-way on the server:
@@ -12,10 +15,6 @@ export const SAVE_HITS_PER_WINDOW = 120;
 /** Share of requests that also prune old limit rows. */
 const PRUNE_ODDS = 0.01;
 
-/** Shop upgrade base prices (META in public/index.html): level n costs base * n. Keep in sync with the game. */
-export const META_BASE: Record<string, number> = {
-  might: 90, hp: 75, armor: 180, speed: 90, magnet: 60, greed: 120, reroll: 150, choice: 600, revive: 750,
-};
 /** Hero prices by index (CH[i].p in public/index.html). Keep in sync with the game. The Pumpkin Prince is earned, not bought. */
 export const HERO_PRICE = [0, 500, 1600, 1000, 0];
 
@@ -137,7 +136,9 @@ const fastest = (a: Fastest, b: Fastest): Fastest => (!a ? b : !b ? a : b[0] > a
  * (emptySave() for a device that never synced, which adds its whole save once). Pure; inputs are not changed.
  */
 export function mergeSaves(cloud: Save, device: Save, base: Save): Save {
-  const meta = Object.fromEntries(keys(cloud.meta, device.meta).map((k) => [k, Math.max(cloud.meta[k] ?? 0, device.meta[k] ?? 0)]));
+  const meta = clampMeta(
+    Object.fromEntries(keys(cloud.meta, device.meta).map((k) => [k, Math.max(cloud.meta[k] ?? 0, device.meta[k] ?? 0)])),
+  );
   const chars = [...new Set([...cloud.chars, ...device.chars])].sort((a, b) => a - b);
   // Gold by wealth: both sides keep what they earned; a purchase made on both comes back as gold.
   const gold = Math.max(0, Math.min(MAX.gold, add(wealth(cloud), wealth(device), wealth(base), Infinity) - metaCost(meta) - heroCost(chars)));
