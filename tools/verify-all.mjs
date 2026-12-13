@@ -1,5 +1,5 @@
 /**
- * Full roadmap smoke @ 360×640 — zero pageerror on every menu + play surface.
+ * Full roadmap smoke + layout overlap checks @ 360×640 and 390×844.
  */
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -37,7 +37,7 @@ const tier = spawn("node", [join(dirname(fileURLToPath(import.meta.url)), "verif
 await new Promise((res, rej) => tier.on("exit", (c) => (c === 0 ? res() : rej(new Error("verify-tiers exit " + c)))));
 
 const browser = await chromium.launch();
-const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
+const page = await browser.newPage();
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
 
@@ -53,12 +53,67 @@ const visit = async (label, fn) => {
   }
 };
 
+const checkOverlaps = async (scene, viewport) => {
+  await page.setViewportSize(viewport);
+  await visit(`${scene}@${viewport.width}x${viewport.height}`, () =>
+    page.evaluate((sc) => {
+      if (sc === "shop") {
+        shopTab = "upgrades";
+      }
+      window.__dev.setScene(sc);
+    }, scene),
+  );
+  const result = await page.evaluate((sc) => {
+    const btns = window.__dev.getBtns();
+    const eps = 0.5;
+    const overlaps = (a, b) =>
+      a.x + a.w > b.x + eps &&
+      b.x + b.w > a.x + eps &&
+      a.y + a.h > b.y + eps &&
+      b.y + b.h > a.y + eps;
+    const pairs = [];
+    for (let i = 0; i < btns.length; i++) {
+      for (let j = i + 1; j < btns.length; j++) {
+        if (overlaps(btns[i], btns[j])) pairs.push(`${btns[i].k} vs ${btns[j].k}`);
+      }
+    }
+    let titleGold = null;
+    if (sc === "title") {
+      const lay = window.__dev.getTitleLayout();
+      const minBtnTop = Math.min(...btns.map((b) => b.y));
+      titleGold = lay ? { goldBottom: lay.goldBottom, minBtnTop, ok: lay.goldBottom + eps < minBtnTop } : { ok: false };
+    }
+    return { pairs, titleGold };
+  }, scene);
+  if (result.pairs.length) {
+    throw new Error(`overlap ${scene} ${viewport.width}x${viewport.height}: ${result.pairs.join("; ")}`);
+  }
+  if (result.titleGold && !result.titleGold.ok) {
+    throw new Error(
+      `title gold pill overlaps buttons ${viewport.width}x${viewport.height}: goldBottom=${result.titleGold.goldBottom} minBtnTop=${result.titleGold.minBtnTop}`,
+    );
+  }
+};
+
 await page.goto(`${base}?debug=1`);
 await page.waitForTimeout(700);
 
 const wpKeys = ["bolt", "zap", "orb", "rain", "aura", "boom", "lance", "frost", "chalice", "dagger"];
+await page.setViewportSize({ width: 360, height: 640 });
 const wpCount = await page.evaluate((keys) => keys.filter((k) => window.__dev.wAt(k, 8, true).dmg >= window.__dev.wAt(k, 8, false).dmg).length, wpKeys);
 assert.equal(wpCount, wpKeys.length);
+
+const viewports = [
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+];
+for (const vp of viewports) {
+  for (const sc of ["title", "shop", "challenges", "lb"]) {
+    await checkOverlaps(sc, vp);
+  }
+}
+
+await page.setViewportSize({ width: 360, height: 640 });
 
 for (const tab of ["upgrades", "blessings", "cosmetics", "forge"]) {
   await visit(`shop:${tab}`, () =>
@@ -111,6 +166,13 @@ const mythic = await page.evaluate(() => {
 });
 assert.equal(mythic, "tempest");
 
+const mythicDesc = await page.evaluate(() => {
+  const mk = window.__dev.mythicKey();
+  const c = { kind: "m", k: mk };
+  return window.__dev.cardInfo(c).d;
+});
+assert.ok(!mythicDesc.includes("…"), `mythic desc must not truncate: ${mythicDesc}`);
+
 await browser.close();
 server.close();
 
@@ -118,4 +180,4 @@ if (pageErrors.length) {
   console.error(pageErrors.join("\n"));
   process.exit(1);
 }
-console.log("OK — verify-all passed (all scenes, zero pageerrors)");
+console.log("OK — verify-all passed (all scenes, zero pageerrors, zero overlaps)");

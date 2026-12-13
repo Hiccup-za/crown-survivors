@@ -46,6 +46,10 @@ await page.waitForTimeout(700);
 
 await snap(`${art}/pr26-title-modes.png`);
 
+await snap(`${art}/pr26-hero-picker.png`, () => page.evaluate(() => window.__dev.setScene("chars")));
+
+await snap(`${art}/pr26-codex.png`, () => page.evaluate(() => window.__dev.setScene("codex")));
+
 await snap(`${art}/pr26-shop-sinks.png`, () =>
   page.evaluate(() => {
     shopTab = "forge";
