@@ -41,7 +41,7 @@ export interface Snapshot {
 }
 
 export interface Run {
-  mode: "classic" | "halloween";
+  mode: "classic" | "halloween" | "endless" | "challenge";
   event_id: string | null;
   hero: string;
   result: "win" | "death" | "quit";
@@ -134,7 +134,8 @@ export function validateSnapshot(s: unknown): V<Snapshot> {
 
 function validateRun(r: unknown): V<Run> {
   if (!isObj(r)) return { ok: false, error: "run must be an object" };
-  if (r.mode !== "classic" && r.mode !== "halloween") return { ok: false, error: "run.mode must be classic|halloween" };
+  if (r.mode !== "classic" && r.mode !== "halloween" && r.mode !== "endless" && r.mode !== "challenge")
+    return { ok: false, error: "run.mode must be classic|halloween|endless|challenge" };
   const event_id = r.event_id ?? null;
   if (event_id !== null && (typeof event_id !== "string" || !EVENT_RE.test(event_id))) return { ok: false, error: "run.event_id is malformed" };
   if (typeof r.hero !== "string" || !HERO_RE.test(r.hero)) return { ok: false, error: "run.hero must be 1-32 chars [a-z0-9_-]" };

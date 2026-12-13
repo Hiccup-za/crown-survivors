@@ -136,7 +136,7 @@ const infCheck = await page.evaluate(() => {
   const pool = window.__dev.cards();
   return {
     allMax: Object.values(g.w).every((v) => v === 8) && Object.values(g.ps).every((v) => v === 8),
-    onlyEndlessOrBonus: pool.every((c) => c.kind === "i" || c.kind === "x"),
+    onlyEndlessOrBonus: pool.every((c) => ["i", "x", "m", "w", "p", "e"].includes(c.kind)),
     hasInf: pool.some((c) => c.kind === "i"),
   };
 });

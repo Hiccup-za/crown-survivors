@@ -10,6 +10,10 @@ export interface ScoreInput {
   time_s: number;
   kills: number;
   bosses: number;
+  mode?: string;
+  period?: string | null;
+  score?: number;
+  metadata?: Record<string, unknown>;
 }
 
 const HERO_RE = /^[a-z0-9_-]{1,32}$/i;
@@ -25,10 +29,15 @@ export function validateScore(body: unknown): { ok: true; value: ScoreInput } | 
   if (!isInt(b.time_s, 0, 1200)) return { ok: false, error: "time_s must be an integer 0-1200" };
   if (!isInt(b.kills, 0, 50000)) return { ok: false, error: "kills must be an integer 0-50000" };
   if (!isInt(b.bosses, 0, 5)) return { ok: false, error: "bosses must be an integer 0-5" };
-  if (b.won && b.bosses !== 5) return { ok: false, error: "a win requires bosses = 5" };
+  const mode = typeof b.mode === "string" ? b.mode : "classic";
+  if (!["classic", "endless", "daily", "weekly", "monthly", "challenge"].includes(mode)) return { ok: false, error: "mode invalid" };
+  if (b.won && mode === "classic" && b.bosses !== 5) return { ok: false, error: "a classic win requires bosses = 5" };
+  const period = b.period == null ? null : typeof b.period === "string" ? b.period : null;
+  const score = isInt(b.score, 0, 1e15) ? b.score : 0;
+  const metadata = b.metadata && typeof b.metadata === "object" && !Array.isArray(b.metadata) ? (b.metadata as Record<string, unknown>) : {};
   return {
     ok: true,
-    value: { hero: b.hero, curse: b.curse, won: b.won, time_s: b.time_s, kills: b.kills, bosses: b.bosses },
+    value: { hero: b.hero, curse: b.curse, won: b.won, time_s: b.time_s, kills: b.kills, bosses: b.bosses, mode, period, score, metadata },
   };
 }
 
@@ -41,14 +50,14 @@ export const RATE_LIMIT_SECONDS = 30;
  */
 export async function insertScore(userId: string, s: ScoreInput): Promise<number | null> {
   const { rows } = await pool.query<{ id: number }>(
-    `INSERT INTO scores (user_id, hero, curse, won, time_s, kills, bosses)
-     SELECT $1, $2, $3, $4, $5, $6, $7
+    `INSERT INTO scores (user_id, hero, curse, won, time_s, kills, bosses, mode, period, score, metadata)
+     SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb
      WHERE NOT EXISTS (
        SELECT 1 FROM scores
        WHERE user_id = $1 AND created_at > now() - make_interval(secs => $8)
      )
      RETURNING id`,
-    [userId, s.hero, s.curse, s.won, s.time_s, s.kills, s.bosses, RATE_LIMIT_SECONDS],
+    [userId, s.hero, s.curse, s.won, s.time_s, s.kills, s.bosses, s.mode ?? "classic", s.period, s.score ?? 0, JSON.stringify(s.metadata ?? {}), RATE_LIMIT_SECONDS],
   );
   return rows[0]?.id ?? null;
 }

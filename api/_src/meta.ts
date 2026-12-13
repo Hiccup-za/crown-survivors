@@ -11,6 +11,8 @@ export const META_BASE: Record<string, number> = {
   reroll: 150,
   choice: 600,
   revive: 750,
+  slotW: 400,
+  slotP: 400,
 };
 
 /** Maximum rank per shop upgrade. */
@@ -24,6 +26,8 @@ export const META_MAX: Record<string, number> = {
   reroll: 5,
   choice: 2,
   revive: 2,
+  slotW: 4,
+  slotP: 4,
 };
 
 export const META_VALUE_CAP = Math.max(...Object.values(META_MAX));
