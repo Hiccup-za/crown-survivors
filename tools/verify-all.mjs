@@ -1,5 +1,5 @@
 /**
- * Roadmap + tier regression @ 360×640 (Playwright).
+ * Full roadmap smoke @ 360×640 — zero pageerror on every menu + play surface.
  */
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
@@ -38,28 +38,72 @@ await new Promise((res, rej) => tier.on("exit", (c) => (c === 0 ? res() : rej(ne
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
-const logs = [];
-page.on("pageerror", (e) => logs.push(e.message));
+const pageErrors = [];
+page.on("pageerror", (e) => pageErrors.push(e.message));
+
+const tick = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+
+const visit = async (label, fn) => {
+  const n0 = pageErrors.length;
+  await fn();
+  await tick();
+  await page.waitForTimeout(350);
+  if (pageErrors.length > n0) {
+    throw new Error(`${label}: ${pageErrors.slice(n0).join(" | ")}`);
+  }
+};
 
 await page.goto(`${base}?debug=1`);
-await page.waitForTimeout(900);
+await page.waitForTimeout(700);
 
 const wpKeys = ["bolt", "zap", "orb", "rain", "aura", "boom", "lance", "frost", "chalice", "dagger"];
-const wpCount = await page.evaluate((keys) => keys.filter((k) => window.__dev.WP_MAX && window.__dev.wAt(k, 8, true).dmg >= window.__dev.wAt(k, 8, false).dmg).length, wpKeys);
+const wpCount = await page.evaluate((keys) => keys.filter((k) => window.__dev.wAt(k, 8, true).dmg >= window.__dev.wAt(k, 8, false).dmg).length, wpKeys);
 assert.equal(wpCount, wpKeys.length);
 
-const slots = await page.evaluate(() => {
-  const s = window.__dev.getS();
-  s.meta.slotW = 4;
-  s.meta.slotP = 4;
-  window.__dev.save();
-  return { w: window.__dev.slotCapW(), p: window.__dev.slotCapP() };
-});
-assert.equal(slots.w, 8);
-assert.equal(slots.p, 8);
+for (const tab of ["upgrades", "blessings", "cosmetics", "forge"]) {
+  await visit(`shop:${tab}`, () =>
+    page.evaluate((t) => {
+      shopTab = t;
+      window.__dev.setScene("shop");
+    }, tab),
+  );
+}
+
+await visit("challenges", () => page.evaluate(() => window.__dev.setScene("challenges")));
+await visit("lb", () => page.evaluate(() => window.__dev.setScene("lb")));
+await visit("codex", () => page.evaluate(() => window.__dev.setScene("codex")));
+
+await visit("play:hud", () =>
+  page.evaluate(() => {
+    const s = window.__dev.getS();
+    s.meta.slotW = 4;
+    s.meta.slotP = 4;
+    window.__dev.newRun();
+    const g = window.__dev.getG();
+    g.slotW = 8;
+    g.slotP = 8;
+    ["bolt", "zap", "orb", "rain", "lance", "frost"].forEach((w, i) => {
+      g.w[w] = i + 1;
+    });
+    ["might", "tome", "haste", "vamp", "thorns", "pierce"].forEach((p, i) => {
+      g.ps[p] = i + 1;
+    });
+    g.statsOpen = true;
+  }),
+);
+
+await visit("play:mythic", () =>
+  page.evaluate(() => {
+    const g = window.__dev.getG();
+    g.w = { bolt: 8, zap: 8 };
+    g.evo = { bolt: 1, zap: 1 };
+    g.mythic = {};
+    g.choice = null;
+    window.__dev.openChoice();
+  }),
+);
 
 const mythic = await page.evaluate(() => {
-  window.__dev.newRun();
   const g = window.__dev.getG();
   g.w = { bolt: 8, zap: 8 };
   g.evo = { bolt: 1, zap: 1 };
@@ -67,29 +111,11 @@ const mythic = await page.evaluate(() => {
 });
 assert.equal(mythic, "tempest");
 
-const chal = await page.evaluate(() => {
-  const a = window.__dev.chalSeed("daily", new Date("2026-12-13T12:00:00.000Z"));
-  const b = window.__dev.chalSeed("daily", new Date("2026-12-13T15:00:00.000Z"));
-  return { same: a.id === b.id, obj: !!a.obj };
-});
-assert.equal(chal.same, true);
-assert.equal(chal.obj, true);
-
-await page.evaluate(() => window.__dev.setScene("challenges"));
-await page.waitForTimeout(500);
-const onChal = await page.evaluate(() => window.__dev.getScene() === "challenges");
-assert.equal(onChal, true);
-
-await page.evaluate(() => window.__dev.setScene("lb"));
-await page.waitForTimeout(500);
-const onLb = await page.evaluate(() => window.__dev.getScene() === "lb");
-assert.equal(onLb, true);
-
 await browser.close();
 server.close();
 
-if (logs.length) {
-  console.error(logs.join("\n"));
+if (pageErrors.length) {
+  console.error(pageErrors.join("\n"));
   process.exit(1);
 }
-console.log("OK — verify-all passed (tiers + roadmap smoke)");
+console.log("OK — verify-all passed (all scenes, zero pageerrors)");

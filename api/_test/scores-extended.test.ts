@@ -15,6 +15,19 @@ test("validateScore allows long endless runs", () => {
   assert.equal(v.ok, true);
 });
 
+test("validateScore allows high boss counts in endless mode", () => {
+  const v = validateScore({
+    hero: "king-cube",
+    curse: 0,
+    won: false,
+    time_s: 900,
+    kills: 500,
+    bosses: 8,
+    mode: "endless",
+  });
+  assert.equal(v.ok, true);
+});
+
 test("validateScore still caps classic wins at 1200s", () => {
   const v = validateScore({
     hero: "king-cube",

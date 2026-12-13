@@ -30,7 +30,8 @@ export function validateScore(body: unknown): { ok: true; value: ScoreInput } | 
   const timeMax = mode === "classic" && b.won === true ? 1200 : 86400;
   if (!isInt(b.time_s, 0, timeMax)) return { ok: false, error: `time_s must be an integer 0-${timeMax}` };
   if (!isInt(b.kills, 0, 50000)) return { ok: false, error: "kills must be an integer 0-50000" };
-  if (!isInt(b.bosses, 0, 5)) return { ok: false, error: "bosses must be an integer 0-5" };
+  const bossMax = mode === "classic" ? 5 : 500;
+  if (!isInt(b.bosses, 0, bossMax)) return { ok: false, error: `bosses must be an integer 0-${bossMax}` };
   if (!["classic", "endless", "daily", "weekly", "monthly", "challenge"].includes(mode)) return { ok: false, error: "mode invalid" };
   if (b.won && mode === "classic" && b.bosses !== 5) return { ok: false, error: "a classic win requires bosses = 5" };
   const period = b.period == null ? null : typeof b.period === "string" ? b.period : null;

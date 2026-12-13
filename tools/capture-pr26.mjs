@@ -1,5 +1,5 @@
 /**
- * Capture PR #26 roadmap screenshots @ 360×640.
+ * Capture PR #26 roadmap screenshots @ 360×640 (fails on any pageerror).
  */
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -26,48 +26,69 @@ const server = createServer((req, res) => {
 });
 
 await new Promise((r) => server.listen(port, r));
+const pageErrors = [];
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 360, height: 640 } });
-await page.goto(`${base}?debug=1`);
+page.on("pageerror", (e) => pageErrors.push(e.message));
+
 const tick = () => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-await page.waitForTimeout(800);
-await tick();
+const snap = async (path, setup) => {
+  const n0 = pageErrors.length;
+  if (setup) await setup();
+  await tick();
+  await page.waitForTimeout(450);
+  if (pageErrors.length > n0) throw new Error(`${path}: ${pageErrors.slice(n0).join(" | ")}`);
+  await page.screenshot({ path });
+};
 
-await page.screenshot({ path: `${art}/pr26-title-modes.png` });
+await page.goto(`${base}?debug=1`);
+await page.waitForTimeout(700);
 
-await page.evaluate(() => {
-  window.__dev.setScene("shop");
-  shopTab = "forge";
-});
-await page.waitForTimeout(400);
-await page.screenshot({ path: `${art}/pr26-shop-sinks.png` });
+await snap(`${art}/pr26-title-modes.png`);
 
-await page.evaluate(() => {
-  window.__dev.newRun();
-  window.__dev.getG().statsOpen = true;
-});
-await page.waitForTimeout(400);
-await page.screenshot({ path: `${art}/pr26-stats-synergies.png` });
+await snap(`${art}/pr26-shop-sinks.png`, () =>
+  page.evaluate(() => {
+    shopTab = "forge";
+    window.__dev.setScene("shop");
+  }),
+);
 
-await page.evaluate(() => {
-  const g = window.__dev.getG();
-  g.w = { bolt: 8, zap: 8 };
-  g.evo = { bolt: 1, zap: 1 };
-  g.mythic = {};
-  g.meta = g.meta || {};
-  window.__dev.openChoice();
-});
-await page.waitForTimeout(500);
-await page.screenshot({ path: `${art}/pr26-mythic-fusion.png` });
+await snap(`${art}/pr26-stats-synergies.png`, () =>
+  page.evaluate(() => {
+    window.__dev.newRun();
+    const g = window.__dev.getG();
+    g.slotW = 8;
+    g.slotP = 8;
+    ["bolt", "zap", "orb", "rain", "lance", "frost"].forEach((w, i) => {
+      g.w[w] = i + 1;
+    });
+    ["might", "tome", "haste", "vamp", "thorns", "pierce"].forEach((p, i) => {
+      g.ps[p] = i + 1;
+    });
+    g.statsOpen = true;
+  }),
+);
 
-await page.evaluate(() => window.__dev.setScene("challenges"));
-await page.waitForTimeout(400);
-await page.screenshot({ path: `${art}/pr26-challenges.png` });
+await snap(`${art}/pr26-mythic-fusion.png`, () =>
+  page.evaluate(() => {
+    window.__dev.newRun();
+    const g = window.__dev.getG();
+    g.w = { bolt: 8, zap: 8 };
+    g.evo = { bolt: 1, zap: 1 };
+    g.mythic = {};
+    window.__dev.openChoice();
+  }),
+);
 
-await page.evaluate(() => window.__dev.setScene("lb"));
-await page.waitForTimeout(500);
-await page.screenshot({ path: `${art}/pr26-leaderboards.png` });
+await snap(`${art}/pr26-challenges.png`, () => page.evaluate(() => window.__dev.setScene("challenges")));
+
+await snap(`${art}/pr26-leaderboards.png`, () => page.evaluate(() => window.__dev.setScene("lb")));
 
 await browser.close();
 server.close();
+
+if (pageErrors.length) {
+  console.error(pageErrors.join("\n"));
+  process.exit(1);
+}
 console.log("Screenshots saved to", art);
