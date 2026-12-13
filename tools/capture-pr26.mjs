@@ -44,7 +44,12 @@ const snap = async (path, setup) => {
 await page.goto(`${base}?debug=1`);
 await page.waitForTimeout(700);
 
-await snap(`${art}/pr26-title-modes.png`);
+await snap(`${art}/pr26-title-modes.png`, () =>
+  page.evaluate(() => {
+    window.__dev.clearEvLiveMock?.();
+    window.__dev.setScene("title");
+  }),
+);
 
 await snap(`${art}/pr26-hero-picker.png`, () => page.evaluate(() => window.__dev.setScene("chars")));
 

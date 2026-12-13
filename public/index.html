@@ -78,7 +78,8 @@ const EVL=Object.keys(EVENTS).map(k=>Object.assign(EVENTS[k],{key:k}));
 // QA overrides: ?event=<id> forces it live and ?event=ended forces every event over (URL ignored on production)
 const EVQ=location.hostname==='crown-survivors.vercel.app'?null:new URLSearchParams(location.search).get('event');
 const evState=e=>EVQ===e.id?'live':EVQ==='ended'?'ended':Date.now()<Date.parse(e.startAt)?'soon':Date.now()<Date.parse(e.endAt)?'live':'ended';
-const evLive=()=>EVL.find(e=>evState(e)==='live')||null,evPast=()=>EVL.filter(e=>evState(e)!=='soon').reverse(),evEnded=()=>EVL.some(e=>evState(e)==='ended');
+let evLiveMock=null;
+const evLive=()=>(DEVQ&&evLiveMock)||EVL.find(e=>evState(e)==='live')||null,evPast=()=>EVL.filter(e=>evState(e)!=='soon').reverse(),evEnded=()=>EVL.some(e=>evState(e)==='ended');
 const eventOn=key=>!!EVENTS[key]&&evState(EVENTS[key])==='live';
 const WP={bolt:{n:'Scepter Bolt',e:'Royal Barrage',d:'Shoots nearest foe',ev:'tome',c:'#ffd23f'},orb:{n:'Orbit Coins',e:'Royal Halo',d:'Coins circle you',ev:'magnet',c:'#e0a526'},
  rain:{n:'Gold Rain',e:'Midas Torrent',d:'Damaging gold pools',ev:'area',c:'#ffb13d'},aura:{n:'Royal Aura',e:'Throne Aura',d:'Burns nearby foes',ev:'armor',c:'#ff6b5a'},
@@ -1022,33 +1023,40 @@ function menuBg(stage){const E=evLive(),sk=E&&EVSKIN[E.theme],ph=sk||PHASE[Math.
 function goldPill(y,cx=W/2){rr(cx-70*U,y,140*U,30*U,10*U,'rgba(30,20,10,.75)');x.fillStyle=pal.gold;x.beginPath();x.arc(cx-48*U,y+15*U,8*U,0,7);x.fill();txt(''+S.gold,cx+8*U,y+15*U,17,pal.gold,'left',false)}
 function crownPill(y,cx){rr(cx-70*U,y,140*U,30*U,10*U,'rgba(30,20,10,.75)');pcrown(cx-48*U,y+17*U,1.25*U);txt(''+(S.pumpkinCrowns|0),cx+8*U,y+15*U,17,'#ffb13d','left',false)}
 const bestLine=()=>'Best '+Math.floor(S.best/60)+':'+String(Math.floor(S.best%60)).padStart(2,'0')+'  ·  Wins '+S.wins;
-function titleBar(){button(S.muted?'♪×':'♪',10*U,H-44*U,40*U,30*U,()=>{S.muted=!S.muted;save()},'#8b5a2b',14);button('⟳',58*U,H-44*U,40*U,30*U,async()=>{toast={t:'Updating...',l:3};try{const rs=await navigator.serviceWorker?.getRegistrations();if(rs)await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.replace(location.pathname+'?v='+Date.now())},'#8b5a2b',14);
- button('⚙',106*U,H-44*U,40*U,30*U,()=>go('settings'),'#8b5a2b',14)}
-const TITLE_BAR_Y=()=>H-44*U,TITLE_GAP=8*U;
-// bottom-up title menus: buttons, best line, gold pill, hero — no overlaps on short or tall viewports
-function titleMenuLayout(rows,hint){const gap=TITLE_GAP,barY=TITLE_BAR_Y();let cy=barY,stackTop=0;for(let i=0;i<rows.length;i++){cy-=gap;cy-=rows[i].h;rows[i].y=cy;rows[i].draw(cy);stackTop=cy}
- const pillH=30*U,bestY=stackTop-16*U-8*U,pillY=bestY-12*U-8*U-pillH,titleBottom=titleLayout&&titleLayout.titleBottom||0;
- const bandTop=titleBottom+14*U,bandBot=pillY-10*U,hy=bandTop<bandBot?Math.max(bandTop+36*U,(bandTop+bandBot)/2):bandTop+36*U;
- const bandH=Math.max(40*U,bandBot-bandTop),hs=Math.min(4*U,bandH*.22),orbR=Math.min(70*U,hs*17);
- titleLayout=Object.assign({stackTop,goldTop:pillY,goldBottom:pillY+pillH,bestY,titleBottom,barY},titleLayout);
- const drawHeroAt=titleLayout.drawHero;if(drawHeroAt)drawHeroAt(hy,hs,orbR);
- return{bestY,pillY,stackTop,lowBottom:rows[0].y+rows[0].h,barY}}
-function titleHint(hint,lowBottom,barY){if(!hint)return;const y=lowBottom+TITLE_GAP+10*U;if(y+8*U<barY-4*U)txt(hint,W/2,y,11,pal.paper)}
-// event title: same bottom-up layout as Classic
-function drawTitleEv(E){menuBg(1);const ty=H*.1;pix('CROWN',W/2,ty,46,'#ff9a2a',3,'#d0661a');pix('SURVIVORS',W/2,ty+50*U,30,pal.paper,2,'#e9c27f');pix(E.n.toUpperCase(),W/2,ty+88*U,17,'#ffb13d',1.5,'#e07820');
- titleLayout={titleBottom:ty+88*U+14*U,drawHero:(hy,hs,orbR)=>{x.save();x.translate(W/2,hy);x.scale(hs,hs);heroS(0,0,S.char,1,clock*8,1,(clock%3)<.1);x.restore();for(let i=0;i<3;i++){const a=clock*3+i*2.09;x.save();x.translate(W/2+Math.cos(a)*orbR,hy+Math.sin(a)*orbR);x.scale(U*1.1,U*1.1);sprite('pip',8,((clock*10+i)|0)&3,'n');x.restore()}}};
- const rows=[];if(LB_API&&evEnded())rows.push({h:42*U,draw:y=>bRow(y,['EVENTS',openEvents,'#d0661a'])});if(LB_API)rows.push({h:42*U,draw:y=>button((E.n.toUpperCase()+' BOARD').slice(0,18),W/2-105*U,y,210*U,42*U,()=>openLB('title',null,E.id),'#8a4ab0',11)});
- rows.push({h:42*U,draw:y=>bRow(y,['CODEX',()=>openCodex('title'),'#6a5acd'],LB_API?['LEADERBOARD',()=>openLB('title'),'#6a5acd']:null)});
- rows.push({h:42*U,draw:y=>bRow(y,['CLASSIC',()=>{runMode='classic';go('chars',()=>{chs.focus=true})},'#c8452f'],['UPGRADES',()=>go('shop'),'#5fae7a'])});
- rows.push({h:54*U,draw:y=>{const pl=1+Math.sin(clock*5)*.03;x.save();x.translate(W/2,y+27*U);x.scale(pl,pl);x.translate(-W/2,-(y+27*U));bPri('HALLOWEEN ENDLESS',y,()=>{runMode='halloween';go('chars',()=>{chs.focus=true})},'#d0661a',1);x.restore()}});
- const{bestY,pillY}=titleMenuLayout(rows);goldPill(pillY,W/2-74*U);crownPill(pillY,W/2+74*U);txt(bestLine(),W/2,bestY,12,pal.paper);titleBar()}
-function drawTitle(){const E=evLive();if(E)return drawTitleEv(E);menuBg();const ty=H*.1;pix('CROWN',W/2,ty,46,pal.gold,3,'#e0a526');pix('SURVIVORS',W/2,ty+50*U,30,pal.paper,2,'#e9c27f');
- titleLayout={titleBottom:ty+50*U+18*U,drawHero:(hy,hs,orbR)=>{x.save();x.translate(W/2,hy);x.scale(hs,hs);heroS(0,0,S.char,1,clock*8,1,(clock%3)<.1);x.restore();for(let i=0;i<3;i++){const a=clock*3+i*2.09;x.fillStyle=pal.ink;x.beginPath();x.arc(W/2+Math.cos(a)*orbR,hy+Math.sin(a)*orbR,9*U,0,7);x.fill();x.fillStyle=pal.gold;x.beginPath();x.arc(W/2+Math.cos(a)*orbR,hy+Math.sin(a)*orbR,7*U,0,7);x.fill()}}};
- const rows=[];if(LB_API){if(evEnded())rows.push({h:42*U,draw:y=>bRow(y,['LEADERBOARD',()=>openLB('title'),'#6a5acd'],['EVENTS',openEvents,'#d0661a'])});else rows.push({h:42*U,draw:y=>button('LEADERBOARD',W/2-105*U,y,210*U,42*U,()=>openLB('title'),'#6a5acd',14)})}
- rows.push({h:42*U,draw:y=>bRow(y,['CODEX',()=>openCodex('title'),'#6a5acd'],['UPGRADES',()=>go('shop'),'#5fae7a'])});
- rows.push({h:42*U,draw:y=>button('CHALLENGES',W/2-105*U,y,210*U,42*U,()=>go('challenges'),'#ffb13d',14)});
- rows.push({h:50*U,draw:y=>{const pl=1+Math.sin(clock*5)*.03;x.save();x.translate(W/2,y+25*U);x.scale(pl,pl);x.translate(-W/2,-(y+25*U));button('▶ CLASSIC',W/2-105*U,y,102*U,50*U,()=>{runMode='classic';go('chars',()=>{chs.focus=true})},'#c8452f',18);button('∞ ENDLESS',W/2+3*U,y,102*U,50*U,()=>{runMode='endless';go('chars',()=>{chs.focus=true})},'#6a5acd',18);x.restore()}});
- const{bestY,pillY,lowBottom,barY}=titleMenuLayout(rows);goldPill(pillY);txt(bestLine()+(S.pumpkinCrowns?'  ·  🎃 '+S.pumpkinCrowns:''),W/2,bestY,12,pal.paper);titleHint('Drag · auto attack · evo Lv8 · mythic fuse',lowBottom,barY);titleBar()}
+const TAVERN_PH={g:'#d7b67c',g2:'#caa669',vig:'rgba(30,15,5,.55)'};
+function tavernMenuBg(){const ph=TAVERN_PH;x.fillStyle=ph.g;x.fillRect(0,0,W,H);const T=48*U,o=clock*20*U;for(let i=-1;i<W/T+1;i++)for(let j=-1;j<H/T+1;j++){if((i+j)&1){x.fillStyle=ph.g2;x.fillRect(i*T-(o%T),j*T+(o%T),T,T)}}
+ const orb=['blob','bat','skel','ghost','imp','vine','frog','wisp','harpy'];for(let i=0;i<14;i++){const a=clock*.5+i*.45,R=(140+(i%3)*30)*U;const ex=W/2+Math.cos(a)*R,ey=H*.42+Math.sin(a)*R*.7;x.save();x.translate(ex,ey);x.scale(U*1.4,U*1.4);enemyS({type:orb[i%orb.length],x:0,y:0,r:9,ph:clock+i,flash:0});x.restore()}
+ const vg=x.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,ph.vig);x.fillStyle=vg;x.fillRect(0,0,W,H)}
+const reloadApp=async()=>{toast={t:'Updating...',l:3};try{const rs=await navigator.serviceWorker?.getRegistrations();if(rs)await Promise.all(rs.map(r=>r.unregister()));const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}location.replace(location.pathname+'?v='+Date.now())};
+function tavernUtilBar(){const topY=SAT+10*U,pillH=28*U,pillW=Math.min(128*U,W*.36);rr(12*U,topY,pillW,pillH,10*U,'rgba(32,20,10,.84)','#2b1d12',3.5);x.fillStyle=pal.gold;x.beginPath();x.arc(12*U+20*U,topY+pillH/2,7*U,0,7);x.fill();txt(''+S.gold,12*U+34*U,topY+pillH/2,15,pal.gold,'left',false);
+ const sq=34*U,gap=6*U;let bx=W-12*U-sq;button('⚙',bx,topY,sq,pillH,()=>go('settings'),'#8b5a2b',16);bx-=sq+gap;button('⟳',bx,topY,sq,pillH,reloadApp,'#8b5a2b',14);bx-=sq+gap;button(S.muted?'♪×':'♪',bx,topY,sq,pillH,()=>{S.muted=!S.muted;save()},'#8b5a2b',14);
+ return{topY,pillH,pillW,utilBot:topY+pillH}}
+function tavernTile(ix,y,tw,th,lbl,icol,sym,f){rr(ix,y,tw,th,12*U,'#e5cf9c','#2b1d12',2.5);const is=36*U,iy=y+10*U;rr(ix+tw/2-is/2,iy,is,is,8*U,icol,'#2b1d12',2.5);txt(sym,ix+tw/2,iy+is/2,16,pal.paper,'center',false);txt(lbl,ix+tw/2,y+th-12*U,9,MU.ink,'center',false);btns.push({x:ix,y,w:tw,h:th,f,k:'tile-'+lbl})}
+function drawTavernDeck(E){const padIn=14*U,rowGap=10*U,bottomM=14*U,row1H=50*U,row2H=44*U,row3H=76*U,row4H=E?44*U:0,row4Gap=E?rowGap:0;
+ const deckH=padIn+row1H+rowGap+row2H+rowGap+row3H+row4Gap+row4H+padIn,deckW=Math.min(W-24*U,420);const dx=(W-deckW)/2,dy=H-bottomM-deckH;
+ x.fillStyle='rgba(0,0,0,.22)';rr(dx+2*U,dy+6*U,deckW,deckH,20*U,'rgba(0,0,0,.18)');rr(dx,dy,deckW,deckH,20*U,'#f3e2b8','#2b1d12',3.5);
+ let y=dy+padIn;const innerW=deckW-28*U,ix=dx+14*U,gap=8*U,w1=innerW*.62-gap/2,w2=innerW*.38-gap/2;
+ button('▶ CLASSIC',ix,y,w1,row1H,()=>{runMode='classic';go('chars',()=>{chs.focus=true})},'#c8452f',fitSz('▶ CLASSIC',w1-12*U,17));
+ button('∞ ENDLESS',ix+w1+gap,y,w2,row1H,()=>{runMode='endless';go('chars',()=>{chs.focus=true})},'#6a5acd',fitSz('∞ ENDLESS',w2-12*U,16));y+=row1H+rowGap;
+ const daily=chalSeed('daily'),goW=52*U,goH=32*U,goX=ix+innerW-goW-8*U;
+ rr(ix,y,innerW,row2H,12*U,'#fff1c7','#2b1d12',2.5);const badgeW=44*U,badgeH=18*U,bx=ix+8*U,by=y+(row2H-badgeH)/2;rr(bx,by,badgeW,badgeH,6*U,'#ffb13d','#2b1d12',2);txt('DAILY',bx+badgeW/2,by+badgeH/2,8,MU.ink,'center',false);
+ const textL=bx+badgeW+8*U,textW=Math.max(40*U,goX-textL-8*U),mid=y+row2H/2;txt(fitTxt(daily.label,textW,11),textL+textW/2,mid-8*U,fitSz(daily.label,textW,11),MU.ink,'center',false);txt(fitTxt(daily.obj.text,textW,9),textL+textW/2,mid+9*U,fitSz(daily.obj.text,textW,9),MU.sec,'center',false);
+ button('GO ›',goX,y+(row2H-goH)/2,goW,goH,()=>go('challenges'),'#d0661a',11);btns.push({x:ix,y,w:goX-ix,h:row2H,f:()=>go('challenges'),k:'daily-banner'});y+=row2H+rowGap;
+ const tw=(innerW-16*U)/3;tavernTile(ix,y,tw,row3H,'UPGRADES','#5fae7a','★',()=>go('shop'));tavernTile(ix+tw+8*U,y,tw,row3H,'CODEX','#6a5acd','▤',()=>openCodex('title'));
+ if(LB_API)tavernTile(ix+2*(tw+8*U),y,tw,row3H,'RANKS','#e0a526','♛',()=>openLB('title'));else tavernTile(ix+2*(tw+8*U),y,tw,row3H,'RANKS','#e0a526','♛',()=>toast={t:'Leaderboard unavailable',l:1.5});y+=row3H+row4Gap;
+ if(E){const evLbl='✦ '+fitTxt(E.n.toUpperCase(),innerW-24*U,14);button(evLbl,ix,y,innerW,row4H,openEvents,'#d0661a',13)}
+ return{dx,dy,deckW,deckH,deckTop:dy,deckBottom:dy+deckH}}
+function drawTavernStage(stageTop,deckTop){const stageBot=deckTop-10*U,stageH=Math.max(60*U,stageBot-stageTop),logoGap=Math.min(50*U,stageH*.14);
+ const crownSz=Math.min(46,Math.max(28,stageH*.32/U)),survSz=Math.min(30,Math.max(20,crownSz*.68)),logoBlock=logoGap+crownSz*U/5*6+survSz*U/5*4;
+ const logoY=stageTop+Math.max(6*U,(stageH-logoBlock)/2);pix('CROWN',W/2,logoY,crownSz,pal.gold,3,'#e0a526');const survY=logoY+logoGap+crownSz*U/5*6;pix('SURVIVORS',W/2,survY,survSz,pal.paper,2,'#e9c27f');
+ const logoBottom=survY+survSz*U/5*4,hy=(logoBottom+stageBot)/2,bandH=Math.max(36*U,stageBot-logoBottom),hs=Math.min(4*U,bandH*.24),orbR=Math.min(70*U,hs*17);
+ x.save();x.translate(W/2,hy);x.scale(hs,hs);heroS(0,0,S.char,1,clock*8,1,(clock%3)<.1);x.restore();
+ for(let i=0;i<3;i++){const a=clock*3+i*2.09;x.fillStyle=pal.ink;x.beginPath();x.arc(W/2+Math.cos(a)*orbR,hy+Math.sin(a)*orbR,9*U,0,7);x.fill();x.fillStyle=pal.gold;x.beginPath();x.arc(W/2+Math.cos(a)*orbR,hy+Math.sin(a)*orbR,7*U,0,7);x.fill()}
+ return{logoBottom,stageBot,hy}}
+function drawTitle(){tavernMenuBg();const E=evLive(),util=tavernUtilBar();let stageTop=util.utilBot+10*U;
+ if(LB_API&&lbIn()){const u=LBS.user,chipY=util.utilBot+4*U,chipH=24*U,bw=56*U,cw=Math.min(W-24*U-bw-8*U,W*.52);rr(12*U,chipY,cw,chipH,8*U,'rgba(32,20,10,.84)','#2b1d12',2);avatar(12*U+14*U,chipY+chipH/2,9*U,u.avatar);txt(fitTxt(uLbl(u),cw-36*U,10),12*U+28*U,chipY+chipH/2,10,pal.paper,'left',false);button('SIGN OUT',W-12*U-bw,chipY,bw,chipH,lbSignOut,'#6a4a3a',8);stageTop=chipY+chipH+8*U}
+ const deck=drawTavernDeck(E);drawTavernStage(stageTop,deck.deckTop);
+ titleLayout={goldTop:util.topY,goldBottom:util.utilBot,deckTop:deck.deckTop,deckBottom:deck.deckBottom,stageTop,stageBot:deck.deckTop-10*U}}
 function toggleGore(){S.gore=!S.gore;save();dbTrack('setting_change',{setting:'gore',on:S.gore});if(S.gore)sfx.squelch();else bloodClear()}
 // shared by the title (scene 'settings') and the pause screen (G.paused==='set')
 function settingsPanel(back){const rh=UI.sec[1],hgU=UI.head+22+UI.pad+2*rh+UI.gap+UI.pad+UI.back[1]+UI.pad,hg=hgU*U/H,tp=(1-hg)/2,top=H*tp,{px,pw}=panel(tp,hg);head('SETTINGS',top,22,pal.gold,1.5);let y=top+(UI.head+22+UI.pad)*U;
@@ -1359,8 +1367,6 @@ function drawCard(){const C=lbCard,sc=C.sc,e=Math.max(0,clock-C.t0);x.fillStyle=
 const _drawOver=drawOver;drawOver=function(){if(lbCard&&lbCard.o===G.over&&clock>=lbCard.t0)return drawCard();_drawOver();const L=G.over&&G.over.lb;
  if(L&&LB_API){const pl=1+Math.sin(clock*5)*.03,bx=W/2-UI.pri[0]*U/2,by=overY().badge;x.save();x.translate(W/2,by+15*U);x.scale(pl,pl);x.translate(-W/2,-(by+15*U));
   button('NEW RANK #'+L.n+'!  ▶',bx,by,UI.pri[0]*U,30*U,()=>{lbShowRank(L)},'#6a5acd',13);x.restore()}};
-const _drawTitle=drawTitle;drawTitle=function(){_drawTitle();if(!LB_API||!lbIn())return;const u=LBS.user,X=154*U,Y=H-44*U,bw=56*U,cw=W-10*U-bw-4*U-X;if(cw>60*U){rr(X,Y,cw,30*U,10*U,'rgba(30,20,10,.78)');avatar(X+15*U,Y+15*U,10*U,u.avatar);
- txt(fitTxt(uLbl(u),cw-36*U,10),X+30*U,Y+15*U,10,pal.paper,'left',false)}button('SIGN OUT',W-10*U-bw,Y,bw,30*U,lbSignOut,'#6a4a3a',8)};
 // ===== events archive ===== every event that has started, newest first: dates, your Pumpkin Crowns, your ranks, read-only boards
 const evDates=e=>{const f=t=>new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Africa/Johannesburg'}).toUpperCase();return f(Date.parse(e.startAt))+' – '+f(Date.parse(e.endAt)-1)+' '+e.endAt.slice(0,4)};
 function openEvents(){go('events');if(lbIn())for(const e of evPast())for(const [b] of EVB)api(lbP(e.id)+'/me/rank?board='+b).then(m=>{if(m&&m.ok&&m.j){LBS.ranks[lbK(b,e.id)]=m.j.rank||null;lbSave()}})}
@@ -1560,7 +1566,7 @@ async function dvReplay(id){const bn=dvEl('dvR');bn.innerHTML=`<b>REPLAY</b><spa
  catch(e){bn.querySelector('span').textContent=id+' · could not load: '+e.message;console.error(e)}}
 if(RPQ)dvReplay(RPQ);
 window.__dev={enc:dvEnc,dec:dvDec,report:dvReport,build:dvBuild,menu:dvToggle,do:dvDo,state:DV};
-if(DEVQ)Object.assign(window.__dev,{getG:()=>G,getScene:()=>scene,setScene:s=>{trans=null;scene=s},openChoice,cards,cardInfo,getS:()=>S,getMETA:()=>META,WP_MAX,PS_MAX,wAt,slotCapW,slotCapP,chalSeed,MYTHIC,mythicKey,shopBuy,save,rawSave,go,startRun,newRun:()=>{M=S.meta;scene='play';trans=null;startRun(0)},wPower:k=>{if(!G||!G.w[k])return 0;const l=wLv(k),e=!!G.evo[k],s=wAt(k,l,e);return s.n*s.dmg},getBtns:()=>btns.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,k:b.k})),getTitleLayout:()=>titleLayout,drawBounds:()=>{const g=G,c=g&&g.choice;if(!c)return null;const n=c.cards.length,tall=n>4,topY=H*(tall?.17:.22),botY=H*.86,ch=Math.min((tall?72:96)*U,(botY-topY)/n-UI.gap*U),ry=topY+(n-1)*(ch+UI.gap*U)+ch,rh=H*(tall?.9:.9)+UI.sec[1]*U;return{cardsBottom:ry,rerollTop:rh,overlap:ry>rh-2*U,n}}});
+if(DEVQ)Object.assign(window.__dev,{getG:()=>G,getScene:()=>scene,setScene:s=>{trans=null;scene=s},openChoice,cards,cardInfo,getS:()=>S,getMETA:()=>META,WP_MAX,PS_MAX,wAt,slotCapW,slotCapP,chalSeed,MYTHIC,mythicKey,shopBuy,save,rawSave,go,startRun,newRun:()=>{M=S.meta;scene='play';trans=null;startRun(0)},wPower:k=>{if(!G||!G.w[k])return 0;const l=wLv(k),e=!!G.evo[k],s=wAt(k,l,e);return s.n*s.dmg},getBtns:()=>btns.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,k:b.k})),getTitleLayout:()=>titleLayout,clickBtn:pat=>{const b=btns.find(t=>String(t.k).includes(pat));if(b){b.f();return true}return false},setEvLiveMock:e=>{evLiveMock=e},setEvLiveMockByKey:k=>{evLiveMock=EVL.find(e=>e.key===k)||null},clearEvLiveMock:()=>{evLiveMock=null},drawBounds:()=>{const g=G,c=g&&g.choice;if(!c)return null;const n=c.cards.length,tall=n>4,topY=H*(tall?.17:.22),botY=H*.86,ch=Math.min((tall?72:96)*U,(botY-topY)/n-UI.gap*U),ry=topY+(n-1)*(ch+UI.gap*U)+ch,rh=H*(tall?.9:.9)+UI.sec[1]*U;return{cardsBottom:ry,rerollTop:rh,overlap:ry>rh-2*U,n}}});
 }
 })();
 </script></body></html>

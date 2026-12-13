@@ -80,8 +80,20 @@ const checkOverlaps = async (scene, viewport) => {
     let titleGold = null;
     if (sc === "title") {
       const lay = window.__dev.getTitleLayout();
-      const minBtnTop = Math.min(...btns.map((b) => b.y));
-      titleGold = lay ? { goldBottom: lay.goldBottom, minBtnTop, ok: lay.goldBottom + eps < minBtnTop } : { ok: false };
+      const deckBtns = lay ? btns.filter((b) => b.y >= lay.deckTop - 1) : [];
+      const minDeckBtnTop = deckBtns.length ? Math.min(...deckBtns.map((b) => b.y)) : lay?.deckTop ?? 0;
+      titleGold = lay
+        ? {
+            goldBottom: lay.goldBottom,
+            deckTop: lay.deckTop,
+            stageTop: lay.stageTop,
+            minDeckBtnTop,
+            ok:
+              lay.goldBottom + eps < lay.deckTop &&
+              lay.stageTop + eps < lay.deckTop &&
+              lay.deckTop + eps <= minDeckBtnTop,
+          }
+        : { ok: false };
     }
     return { pairs, titleGold };
   }, scene);
@@ -106,12 +118,47 @@ assert.equal(wpCount, wpKeys.length);
 const viewports = [
   { width: 360, height: 640 },
   { width: 390, height: 844 },
+  { width: 1280, height: 800 },
 ];
 for (const vp of viewports) {
   for (const sc of ["title", "shop", "challenges", "lb"]) {
+    if (vp.width === 1280 && sc !== "title") continue;
     await checkOverlaps(sc, vp);
   }
 }
+
+const primeTitle = (mockEvent) =>
+  page.evaluate((mock) => {
+    if (mock) window.__dev.setEvLiveMockByKey("harvest");
+    else window.__dev.clearEvLiveMock();
+    window.__dev.setScene("title");
+  }, mockEvent);
+
+const titleNav = async (vp, mockEvent, clicks) => {
+  await page.setViewportSize(vp);
+  await visit(`title-nav@${vp.width}x${vp.height}`, () => primeTitle(mockEvent));
+  for (const [pat, expect] of clicks) {
+    await primeTitle(mockEvent);
+    await tick();
+    const ok = await page.evaluate((p) => window.__dev.clickBtn(p), pat);
+    assert.ok(ok, `title button missing: ${pat}`);
+    await page.waitForFunction((exp) => window.__dev.getScene() === exp, expect, { timeout: 3000 });
+    await tick();
+  }
+};
+
+await titleNav({ width: 360, height: 640 }, false, [
+  ["CLASSIC", "chars"],
+  ["ENDLESS", "chars"],
+  ["daily-banner", "challenges"],
+  ["GO ›", "challenges"],
+  ["tile-UPGRADES", "shop"],
+  ["tile-CODEX", "codex"],
+  ["tile-RANKS", "lb"],
+  ["⚙", "settings"],
+]);
+
+await titleNav({ width: 360, height: 640 }, true, [["✦", "events"]]);
 
 await page.setViewportSize({ width: 360, height: 640 });
 
