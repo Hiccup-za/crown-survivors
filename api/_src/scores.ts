@@ -26,10 +26,11 @@ export function validateScore(body: unknown): { ok: true; value: ScoreInput } | 
   if (typeof b.hero !== "string" || !HERO_RE.test(b.hero)) return { ok: false, error: "hero must be 1-32 chars [a-z0-9_-]" };
   if (!isInt(b.curse, 0, 5)) return { ok: false, error: "curse must be an integer 0-5" };
   if (typeof b.won !== "boolean") return { ok: false, error: "won must be a boolean" };
-  if (!isInt(b.time_s, 0, 1200)) return { ok: false, error: "time_s must be an integer 0-1200" };
+  const mode = typeof b.mode === "string" ? b.mode : "classic";
+  const timeMax = mode === "classic" && b.won === true ? 1200 : 86400;
+  if (!isInt(b.time_s, 0, timeMax)) return { ok: false, error: `time_s must be an integer 0-${timeMax}` };
   if (!isInt(b.kills, 0, 50000)) return { ok: false, error: "kills must be an integer 0-50000" };
   if (!isInt(b.bosses, 0, 5)) return { ok: false, error: "bosses must be an integer 0-5" };
-  const mode = typeof b.mode === "string" ? b.mode : "classic";
   if (!["classic", "endless", "daily", "weekly", "monthly", "challenge"].includes(mode)) return { ok: false, error: "mode invalid" };
   if (b.won && mode === "classic" && b.bosses !== 5) return { ok: false, error: "a classic win requires bosses = 5" };
   const period = b.period == null ? null : typeof b.period === "string" ? b.period : null;
@@ -54,7 +55,7 @@ export async function insertScore(userId: string, s: ScoreInput): Promise<number
      SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb
      WHERE NOT EXISTS (
        SELECT 1 FROM scores
-       WHERE user_id = $1 AND created_at > now() - make_interval(secs => $8)
+       WHERE user_id = $1 AND created_at > now() - make_interval(secs => $12)
      )
      RETURNING id`,
     [userId, s.hero, s.curse, s.won, s.time_s, s.kills, s.bosses, s.mode ?? "classic", s.period, s.score ?? 0, JSON.stringify(s.metadata ?? {}), RATE_LIMIT_SECONDS],
@@ -133,4 +134,78 @@ export async function getMyRank(
   }
   const t = await pool.query<{ total: number }>(`WITH ${rankedCte(board)} SELECT count(*)::int AS total FROM ranked`);
   return { row: null, total: t.rows[0]?.total ?? 0 };
+}
+
+export type LbSort = "score" | "time" | "kills";
+
+const SORT_SQL: Record<LbSort, string> = {
+  score: "score DESC, created_at ASC",
+  time: "time_s DESC, created_at ASC",
+  kills: "kills DESC, created_at ASC",
+};
+
+export interface LeaderboardQuery {
+  mode: string;
+  period?: string | null;
+  sort: LbSort;
+  limit: number;
+}
+
+export interface LeaderboardRowExt extends LeaderboardRow {
+  score: number;
+  mode: string;
+  period: string | null;
+  metadata: Record<string, unknown>;
+}
+
+function rankedCteMode(q: LeaderboardQuery): string {
+  const order = SORT_SQL[q.sort];
+  const modeFilter = `s.mode = '${q.mode.replace(/'/g, "''")}'`;
+  const periodFilter =
+    q.period != null && q.period !== ""
+      ? ` AND COALESCE(s.period, '') = '${String(q.period).replace(/'/g, "''")}'`
+      : q.mode === "classic" || q.mode === "endless"
+        ? " AND (s.period IS NULL OR s.period = '')"
+        : "";
+  const where = modeFilter + periodFilter;
+  return `
+    best AS (
+      SELECT DISTINCT ON (s.user_id) s.*
+      FROM scores s
+      WHERE ${where}
+      ORDER BY s.user_id, ${order}
+    ),
+    ranked AS (
+      SELECT b.*, RANK() OVER (ORDER BY ${order}) AS rank
+      FROM best b
+    )`;
+}
+
+const SELECT_COLS_EXT = `
+  r.rank::int AS rank, u.handle, u.name, u.image AS avatar,
+  r.hero, r.curse, r.won, r.time_s, r.kills, r.bosses, r.created_at,
+  r.score::bigint AS score, r.mode, r.period, r.metadata`;
+
+export async function getLeaderboardByMode(
+  q: LeaderboardQuery,
+  userId?: string,
+): Promise<{ rows: LeaderboardRowExt[]; myRank: number | null }> {
+  const { rows } = await pool.query<LeaderboardRowExt>(
+    `WITH ${rankedCteMode(q)}
+     SELECT ${SELECT_COLS_EXT}
+     FROM ranked r JOIN "user" u ON u.id = r.user_id
+     ORDER BY r.rank, r.created_at
+     LIMIT $1`,
+    [q.limit],
+  );
+  let myRank: number | null = null;
+  if (userId) {
+    const me = await pool.query<{ rank: number }>(
+      `WITH ${rankedCteMode(q)}
+       SELECT r.rank::int AS rank FROM ranked r WHERE r.user_id = $1`,
+      [userId],
+    );
+    myRank = me.rows[0]?.rank ?? null;
+  }
+  return { rows, myRank };
 }

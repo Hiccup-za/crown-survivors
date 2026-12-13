@@ -44,33 +44,46 @@ page.on("pageerror", (e) => logs.push(e.message));
 await page.goto(`${base}?debug=1`);
 await page.waitForTimeout(900);
 
+const wpKeys = ["bolt", "zap", "orb", "rain", "aura", "boom", "lance", "frost", "chalice", "dagger"];
+const wpCount = await page.evaluate((keys) => keys.filter((k) => window.__dev.WP_MAX && window.__dev.wAt(k, 8, true).dmg >= window.__dev.wAt(k, 8, false).dmg).length, wpKeys);
+assert.equal(wpCount, wpKeys.length);
+
 const slots = await page.evaluate(() => {
   const s = window.__dev.getS();
   s.meta.slotW = 4;
-  s.meta.slotP = 3;
+  s.meta.slotP = 4;
   window.__dev.save();
   return { w: window.__dev.slotCapW(), p: window.__dev.slotCapP() };
 });
 assert.equal(slots.w, 8);
-assert.equal(slots.p, 7);
+assert.equal(slots.p, 8);
 
-const weapons = await page.evaluate(() => {
-  const keys = ["lance", "frost", "chalice", "dagger"];
-  return keys.map((k) => {
-    const b = window.__dev.wAt(k, 8, false);
-    const e = window.__dev.wAt(k, 8, true);
-    return { k, ok: e.dmg >= b.dmg };
-  });
+const mythic = await page.evaluate(() => {
+  window.__dev.newRun();
+  const g = window.__dev.getG();
+  g.w = { bolt: 8, zap: 8 };
+  g.evo = { bolt: 1, zap: 1 };
+  return window.__dev.mythicKey();
 });
-for (const w of weapons) assert.equal(w.ok, true, `${w.k} evo Lv8 should be >= base`);
+assert.equal(mythic, "tempest");
 
 const chal = await page.evaluate(() => {
   const a = window.__dev.chalSeed("daily", new Date("2026-12-13T12:00:00.000Z"));
   const b = window.__dev.chalSeed("daily", new Date("2026-12-13T15:00:00.000Z"));
-  return { same: a.id === b.id && a.seed === b.seed, label: a.label };
+  return { same: a.id === b.id, obj: !!a.obj };
 });
 assert.equal(chal.same, true);
-assert.ok(chal.label);
+assert.equal(chal.obj, true);
+
+await page.evaluate(() => window.__dev.setScene("challenges"));
+await page.waitForTimeout(500);
+const onChal = await page.evaluate(() => window.__dev.getScene() === "challenges");
+assert.equal(onChal, true);
+
+await page.evaluate(() => window.__dev.setScene("lb"));
+await page.waitForTimeout(500);
+const onLb = await page.evaluate(() => window.__dev.getScene() === "lb");
+assert.equal(onLb, true);
 
 await browser.close();
 server.close();

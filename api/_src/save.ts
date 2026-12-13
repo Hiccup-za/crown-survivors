@@ -193,7 +193,7 @@ export function mergeSaves(cloud: Save, device: Save, base: Save): Save {
 // ---- storage ----
 
 const COLS = `gold, pumpkin_crowns, runs, wins, kills, best_s, max_curse, meta, chars, wins_by, pumpkin_by, codex,
-  char, curse, tut, muted, gore, last_event, lb_best, lb_ranks`;
+  char, curse, tut, muted, gore, last_event, lb_best, lb_ranks, roadmap`;
 
 type SaveRow = Omit<Save, "kills"> & { kills: string | number; version: number };
 const fromRow = ({ version, ...r }: SaveRow): { save: Save; version: number } => ({ save: { ...r, kills: Number(r.kills) }, version });
@@ -244,7 +244,7 @@ export async function pushSave(userId: string, p: SavePush): Promise<{ limited: 
       const codexEnemies = Object.values(save.codex.enemies).filter((r) => r.seen).length;
       await c.query(
         `INSERT INTO player_saves (user_id, version, install_id, codex_items, codex_enemies, ${COLS})
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
          ON CONFLICT (user_id) DO UPDATE SET
            version = EXCLUDED.version, install_id = EXCLUDED.install_id, codex_items = EXCLUDED.codex_items,
            codex_enemies = EXCLUDED.codex_enemies, gold = EXCLUDED.gold, pumpkin_crowns = EXCLUDED.pumpkin_crowns,
@@ -252,11 +252,11 @@ export async function pushSave(userId: string, p: SavePush): Promise<{ limited: 
            max_curse = EXCLUDED.max_curse, meta = EXCLUDED.meta, chars = EXCLUDED.chars, wins_by = EXCLUDED.wins_by,
            pumpkin_by = EXCLUDED.pumpkin_by, codex = EXCLUDED.codex, char = EXCLUDED.char, curse = EXCLUDED.curse,
            tut = EXCLUDED.tut, muted = EXCLUDED.muted, gore = EXCLUDED.gore, last_event = EXCLUDED.last_event,
-           lb_best = EXCLUDED.lb_best, lb_ranks = EXCLUDED.lb_ranks, updated_at = now()`,
+           lb_best = EXCLUDED.lb_best, lb_ranks = EXCLUDED.lb_ranks, roadmap = EXCLUDED.roadmap, updated_at = now()`,
         [userId, version, p.install_id, codexItems, codexEnemies, save.gold, save.pumpkin_crowns, save.runs, save.wins, save.kills,
           save.best_s, save.max_curse, JSON.stringify(save.meta), JSON.stringify(save.chars), JSON.stringify(save.wins_by),
           JSON.stringify(save.pumpkin_by), JSON.stringify(save.codex), save.char, save.curse, save.tut, save.muted, save.gore,
-          save.last_event, JSON.stringify(save.lb_best), JSON.stringify(save.lb_ranks)],
+          save.last_event, JSON.stringify(save.lb_best), JSON.stringify(save.lb_ranks), JSON.stringify(save.roadmap ?? emptyRoadmap())],
       );
     }
     await c.query(
