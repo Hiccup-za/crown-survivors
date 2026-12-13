@@ -333,7 +333,9 @@ describe("integration", { skip: !DB && "DATABASE_URL is not set" }, () => {
     const save = (o: Record<string, unknown> = {}) => ({
       gold: 0, pumpkin_crowns: 0, runs: 0, wins: 0, kills: 0, best_s: 0, max_curse: 0, meta: {}, chars: [0], wins_by: {},
       pumpkin_by: {}, codex: { items: {}, enemies: {} }, char: 0, curse: 0, tut: false, muted: false, gore: false,
-      last_event: null, lb_best: { f: null, s: 0, k: 0 }, lb_ranks: {}, ...o,
+      last_event: null,
+      roadmap: { blessings: {}, cosmetics: { trail: "default", title: "" }, forge: { mastery: 0 }, challenges: { claimed: {} }, endless: { best: 0, bestK: 0 } },
+      lb_best: { f: null, s: 0, k: 0 }, lb_ranks: {}, ...o,
     });
     type Res = { save: ReturnType<typeof save>; version: number };
     const auth = { Authorization: "Bearer tok-1" };
