@@ -55,14 +55,20 @@ const visit = async (label, fn) => {
 
 const checkOverlaps = async (scene, viewport) => {
   await page.setViewportSize(viewport);
-  await visit(`${scene}@${viewport.width}x${viewport.height}`, () =>
-    page.evaluate((sc) => {
-      if (sc === "shop") {
-        shopTab = "upgrades";
+  await visit(`${scene}@${viewport.width}x${viewport.height}`, async () => {
+    await page.evaluate((sc) => {
+      if (sc === "title") {
+        window.__dev.clearEvLiveMock();
+        window.__dev.clearTitleQualityForce();
       }
+      if (sc === "shop") shopTab = "upgrades";
       window.__dev.setScene(sc);
-    }, scene),
-  );
+    }, scene);
+    if (scene === "title") {
+      await page.waitForFunction(() => window.__dev.getLa().ready, { timeout: 25000 });
+      await page.waitForTimeout(1200);
+    }
+  });
   const result = await page.evaluate((sc) => {
     const btns = window.__dev.getBtns();
     const eps = 0.5;
@@ -95,8 +101,32 @@ const checkOverlaps = async (scene, viewport) => {
           }
         : { ok: false };
     }
-    return { pairs, titleGold };
+    let titleArt = null;
+    if (sc === "title") {
+      const lay = window.__dev.getTitleLayout();
+      const la = window.__dev.getLa();
+      const c = document.getElementById("c");
+      const ctx = c.getContext("2d");
+      const sx = Math.floor(c.width * 0.45);
+      const sy = Math.floor(c.height * (lay ? lay.stageTop / innerHeight : 0.2));
+      const d = ctx.getImageData(sx, sy, 1, 1).data;
+      const hex = (d[0] << 16) | (d[1] << 8) | d[2];
+      const tanish = d[0] > 200 && d[1] > 170 && d[2] < 140;
+      const plainChecker = hex === 0xd7b67c || hex === 0xcaa669 || hex === 0xe6c48a;
+      titleArt = {
+        ready: la.ready,
+        rgb: [d[0], d[1], d[2]],
+        plainChecker,
+        ok: la.ready && !plainChecker && !tanish,
+      };
+    }
+    return { pairs, titleGold, titleArt };
   }, scene);
+  if (scene === "title" && result.titleArt && !result.titleArt.ok) {
+    throw new Error(
+      `title art pixel check ${viewport.width}x${viewport.height}: ${JSON.stringify(result.titleArt)}`,
+    );
+  }
   if (result.pairs.length) {
     throw new Error(`overlap ${scene} ${viewport.width}x${viewport.height}: ${result.pairs.join("; ")}`);
   }
@@ -115,16 +145,21 @@ await page.setViewportSize({ width: 360, height: 640 });
 const wpCount = await page.evaluate((keys) => keys.filter((k) => window.__dev.wAt(k, 8, true).dmg >= window.__dev.wAt(k, 8, false).dmg).length, wpKeys);
 assert.equal(wpCount, wpKeys.length);
 
-const viewports = [
+const titleViewports = [
   { width: 360, height: 640 },
   { width: 390, height: 844 },
+  { width: 820, height: 1180 },
+  { width: 1024, height: 768 },
   { width: 1280, height: 800 },
+  { width: 1920, height: 1080 },
+  { width: 844, height: 390 },
 ];
-for (const vp of viewports) {
-  for (const sc of ["title", "shop", "challenges", "lb"]) {
-    if (vp.width === 1280 && sc !== "title") continue;
-    await checkOverlaps(sc, vp);
-  }
+for (const vp of titleViewports) await checkOverlaps("title", vp);
+for (const vp of [
+  { width: 360, height: 640 },
+  { width: 390, height: 844 },
+]) {
+  for (const sc of ["shop", "challenges", "lb"]) await checkOverlaps(sc, vp);
 }
 
 const primeTitle = (mockEvent) =>

@@ -43,7 +43,8 @@ const snap = async (path, viewport, setup) => {
 };
 
 await page.goto(`${base}?debug=1`);
-await page.waitForTimeout(700);
+await page.waitForFunction(() => window.__dev.getLa().ready, { timeout: 25000 });
+await page.waitForTimeout(1200);
 
 await snap(`${art}/tavern-home-360x640-no-event.png`, { width: 360, height: 640 }, () =>
   page.evaluate(() => {
