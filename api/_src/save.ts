@@ -1,5 +1,8 @@
 import { pool } from "./db.js";
+import { clampMeta, META_BASE } from "./meta.js";
 import { type Snapshot, validateSnapshot } from "./telemetry.js";
+
+export { META_BASE, META_MAX, clampMeta } from "./meta.js";
 
 // Cloud save for signed-in players (docs/remaining-tasks.md, section 1). One save per X account, in the
 // player_snapshots format plus the fields that snapshots leave out. Every push is merged three-way on the server:
@@ -12,14 +15,18 @@ export const SAVE_HITS_PER_WINDOW = 120;
 /** Share of requests that also prune old limit rows. */
 const PRUNE_ODDS = 0.01;
 
-/** Shop upgrade base prices (META in public/index.html): level n costs base * n. Keep in sync with the game. */
-export const META_BASE: Record<string, number> = {
-  might: 90, hp: 75, armor: 180, speed: 90, magnet: 60, greed: 120, reroll: 150, choice: 600, revive: 750,
-};
 /** Hero prices by index (CH[i].p in public/index.html). Keep in sync with the game. The Pumpkin Prince is earned, not bought. */
 export const HERO_PRICE = [0, 500, 1600, 1000, 0];
 
 const BOARDS = ["fastest", "survival", "kills"] as const;
+
+export interface RoadmapSave {
+  blessings?: Record<string, boolean>;
+  cosmetics?: Record<string, string>;
+  forge?: { mastery?: number };
+  challenges?: { claimed?: Record<string, number> };
+  endless?: { best?: number; bestK?: number };
+}
 
 export interface Save extends Snapshot {
   char: number;
@@ -28,6 +35,7 @@ export interface Save extends Snapshot {
   muted: boolean;
   gore: boolean;
   last_event: string | null;
+  roadmap?: RoadmapSave;
   /** Leaderboard bests cache: f = [curse, time_s] of the fastest win, s = longest survival, k = most kills. */
   lb_best: { f: [number, number] | null; s: number; k: number };
   lb_ranks: Partial<Record<(typeof BOARDS)[number], number>>;
@@ -53,10 +61,12 @@ const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 
 /** Validator ranges (validateSnapshot); merged values are clamped to them so the client can push them back. */
 const MAX = { gold: 2_000_000_000, crowns: 1_000_000, runs: 10_000_000, kills: 1e12, codex: 100_000_000 };
 
+const emptyRoadmap = (): RoadmapSave => ({ blessings: {}, cosmetics: { trail: "default", title: "" }, forge: { mastery: 0 }, challenges: { claimed: {} }, endless: { best: 0, bestK: 0 } });
+
 export const emptySave = (): Save => ({
   gold: 0, pumpkin_crowns: 0, runs: 0, wins: 0, kills: 0, best_s: 0, max_curse: 0, meta: {}, chars: [0], wins_by: {},
   pumpkin_by: {}, codex: { items: {}, enemies: {} }, char: 0, curse: 0, tut: false, muted: false, gore: false,
-  last_event: null, lb_best: { f: null, s: 0, k: 0 }, lb_ranks: {},
+  last_event: null, roadmap: emptyRoadmap(), lb_best: { f: null, s: 0, k: 0 }, lb_ranks: {},
 });
 
 /** JSON with object keys sorted, so equal saves compare equal whatever order Postgres or the client used. */
@@ -86,10 +96,11 @@ export function validateSave(s: unknown): V<Save> {
     if (!isInt(r[k], 1, 1_000_000_000)) return { ok: false, error: "save.lb_ranks values must be ranks" };
     lb_ranks[k] = r[k] as number;
   }
+  const roadmap = isObj(o.roadmap) ? (o.roadmap as RoadmapSave) : undefined;
   return {
     ok: true,
     value: {
-      ...snap.value, char: o.char, curse: o.curse, tut: o.tut, muted: o.muted, gore: o.gore, last_event,
+      ...snap.value, char: o.char, curse: o.curse, tut: o.tut, muted: o.muted, gore: o.gore, last_event, roadmap,
       lb_best: { f: f as [number, number] | null, s: b.s, k: b.k }, lb_ranks,
     },
   };
@@ -137,7 +148,9 @@ const fastest = (a: Fastest, b: Fastest): Fastest => (!a ? b : !b ? a : b[0] > a
  * (emptySave() for a device that never synced, which adds its whole save once). Pure; inputs are not changed.
  */
 export function mergeSaves(cloud: Save, device: Save, base: Save): Save {
-  const meta = Object.fromEntries(keys(cloud.meta, device.meta).map((k) => [k, Math.max(cloud.meta[k] ?? 0, device.meta[k] ?? 0)]));
+  const meta = clampMeta(
+    Object.fromEntries(keys(cloud.meta, device.meta).map((k) => [k, Math.max(cloud.meta[k] ?? 0, device.meta[k] ?? 0)])),
+  );
   const chars = [...new Set([...cloud.chars, ...device.chars])].sort((a, b) => a - b);
   // Gold by wealth: both sides keep what they earned; a purchase made on both comes back as gold.
   const gold = Math.max(0, Math.min(MAX.gold, add(wealth(cloud), wealth(device), wealth(base), Infinity) - metaCost(meta) - heroCost(chars)));
@@ -167,6 +180,7 @@ export function mergeSaves(cloud: Save, device: Save, base: Save): Save {
     muted: pick(cloud.muted, device.muted, base.muted),
     gore: pick(cloud.gore, device.gore, base.gore),
     last_event: pick(cloud.last_event, device.last_event, base.last_event),
+    roadmap: pick(cloud.roadmap ?? emptyRoadmap(), device.roadmap ?? emptyRoadmap(), base.roadmap ?? emptyRoadmap()),
     lb_best: {
       f: fastest(cloud.lb_best.f, device.lb_best.f),
       s: Math.max(cloud.lb_best.s, device.lb_best.s),
@@ -179,7 +193,7 @@ export function mergeSaves(cloud: Save, device: Save, base: Save): Save {
 // ---- storage ----
 
 const COLS = `gold, pumpkin_crowns, runs, wins, kills, best_s, max_curse, meta, chars, wins_by, pumpkin_by, codex,
-  char, curse, tut, muted, gore, last_event, lb_best, lb_ranks`;
+  char, curse, tut, muted, gore, last_event, lb_best, lb_ranks, roadmap`;
 
 type SaveRow = Omit<Save, "kills"> & { kills: string | number; version: number };
 const fromRow = ({ version, ...r }: SaveRow): { save: Save; version: number } => ({ save: { ...r, kills: Number(r.kills) }, version });
@@ -230,7 +244,7 @@ export async function pushSave(userId: string, p: SavePush): Promise<{ limited: 
       const codexEnemies = Object.values(save.codex.enemies).filter((r) => r.seen).length;
       await c.query(
         `INSERT INTO player_saves (user_id, version, install_id, codex_items, codex_enemies, ${COLS})
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
          ON CONFLICT (user_id) DO UPDATE SET
            version = EXCLUDED.version, install_id = EXCLUDED.install_id, codex_items = EXCLUDED.codex_items,
            codex_enemies = EXCLUDED.codex_enemies, gold = EXCLUDED.gold, pumpkin_crowns = EXCLUDED.pumpkin_crowns,
@@ -238,11 +252,11 @@ export async function pushSave(userId: string, p: SavePush): Promise<{ limited: 
            max_curse = EXCLUDED.max_curse, meta = EXCLUDED.meta, chars = EXCLUDED.chars, wins_by = EXCLUDED.wins_by,
            pumpkin_by = EXCLUDED.pumpkin_by, codex = EXCLUDED.codex, char = EXCLUDED.char, curse = EXCLUDED.curse,
            tut = EXCLUDED.tut, muted = EXCLUDED.muted, gore = EXCLUDED.gore, last_event = EXCLUDED.last_event,
-           lb_best = EXCLUDED.lb_best, lb_ranks = EXCLUDED.lb_ranks, updated_at = now()`,
+           lb_best = EXCLUDED.lb_best, lb_ranks = EXCLUDED.lb_ranks, roadmap = EXCLUDED.roadmap, updated_at = now()`,
         [userId, version, p.install_id, codexItems, codexEnemies, save.gold, save.pumpkin_crowns, save.runs, save.wins, save.kills,
           save.best_s, save.max_curse, JSON.stringify(save.meta), JSON.stringify(save.chars), JSON.stringify(save.wins_by),
           JSON.stringify(save.pumpkin_by), JSON.stringify(save.codex), save.char, save.curse, save.tut, save.muted, save.gore,
-          save.last_event, JSON.stringify(save.lb_best), JSON.stringify(save.lb_ranks)],
+          save.last_event, JSON.stringify(save.lb_best), JSON.stringify(save.lb_ranks), JSON.stringify(save.roadmap ?? emptyRoadmap())],
       );
     }
     await c.query(
