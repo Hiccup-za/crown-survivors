@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.9.2] - 2026-12-30
+
+### Changed
+- The beta's main screen shows the key art as one clean painting with a slow camera push. The whole cast is in view and the menu runs smoother.
+
+### Fixed
+- The torn coins, ghost rings and jagged edge around King Cube on the beta's main screen are repaired, and the arena floor continues cleanly below him on phones and tablets.
+
+### Removed
+- The light rays, heat haze, embers, glow, screen flash and shake on the beta's main screen.
+
 ## [0.9.1] - 2026-12-30
 
 ### Fixed

@@ -59,7 +59,6 @@ const checkOverlaps = async (scene, viewport) => {
     await page.evaluate((sc) => {
       if (sc === "title") {
         window.__dev.clearEvLiveMock();
-        window.__dev.clearTitleQualityForce();
       }
       if (sc === "shop") shopTab = "upgrades";
       window.__dev.setScene(sc);
