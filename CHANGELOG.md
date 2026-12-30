@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1] - 2026-12-30
+
+### Fixed
+- The 1, 2, 3 numbers on the level-up and treasure cards show again in browsers that report no mouse, such as Zen. They appear as soon as a mouse or key is used.
+- The number row picks a card on keyboards where it types symbols or accents, such as French and Czech.
+- Shop upgrades bought after a cloud save sync count from the next run, without a refresh.
+
 ## [0.9.0] - 2026-12-30
 
 ### Added
