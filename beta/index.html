@@ -104,7 +104,7 @@ const infV=k=>{const n=(G.inf&&G.inf[k])||0,c=INF[k].cap;return INF[k].v*(Math.m
 const MIC={might:['might','#c8452f'],hp:['heart','#e8473a'],armor:['armor','#8a8a9a'],speed:['boots','#9c6a12'],magnet:['magnet','#5fae7a'],greed:['gold','#ffd23f'],reroll:['reroll','#6ab0ff'],choice:['choice','#6a5acd'],revive:['revive','#ff8a3d'],slotW:['choice','#e0a526'],slotP:['choice','#c9a0ff'],forge:['gold','#ff8a3d']};
 const META=[['might','Might','+5% damage',90,20],['hp','Vitality','+10 max HP',75,20],['armor','Plating','+1 armor',180,6],['speed','Swiftness','+4% speed',90,10],['magnet','Attraction','+15% pickup',60,10],['greed','Greed','+15% gold',120,10],['reroll','Reroll','+1 reroll/run',150,5],['choice','Insight','+1 card choice',600,2],['revive','Revive','+1 revive/run',750,2],['slotW','Royal Armory','+1 weapon slot',400,4],['slotP','Royal Satchel','+1 passive slot',400,4]];
 const WP_MAX=8,PS_MAX=8;
-const slotCapW=()=>Math.min(8,4+(M.slotW|0)),slotCapP=()=>Math.min(8,4+(M.slotP|0));
+const slotCapW=()=>Math.min(8,4+(S.meta.slotW|0)),slotCapP=()=>Math.min(8,4+(S.meta.slotP|0));
 const MYTHIC={tempest:{n:'Imperial Tempest',d:'Chain-lightning barrage bolts',need:['bolt','zap'],c:'#ffd23f'},deluge:{n:'Sovereign Treasury',d:'Golden suns & molten pools',need:['orb','rain'],c:'#e0a526'},wrath:{n:'Eternal Monarchy',d:'Royal shockwaves & crowns',need:['aura','boom'],c:'#ff6b5a'},
  hoarfrost:{n:'Permafrost Sovereign',d:'Freezing pierce lance volleys',need:['lance','frost'],c:'#9fd3ff'},crimson:{n:'Crimson Masquerade',d:'Lifesteal daggers & blood pools',need:['chalice','dagger'],c:'#b82020'}};
 const mythicKey=()=>{for(const k in MYTHIC){const r=MYTHIC[k];if(r.need.every(w=>G&&G.evo[w]&&G.w[w]))return k}return null};
@@ -204,8 +204,7 @@ let scene='title',G=null,btns=[],t0=performance.now(),clock=0,toast=null,trans=n
 const joy={on:false,ox:0,oy:0,x:0,y:0,id:null},keys={},mt={on:false,id:null,wx:0,wy:0};
 const mtSet=(X,Y)=>{if(G&&G.p){mt.wx=G.p.x+(X-W/2)/Z;mt.wy=G.p.y+(Y-H/2)/Z}};
 function go(s,fn){if(trans)return;trans={t:0,to:s,fn};tone(900,.2,'triangle',.04,-600)}
-let M=S.meta;
-function startRun(hw){au();if(window.flightTrackGameStarted)flightTrackGameStarted();const c=CH[S.char];const mhp=c.hp+M.hp*10;
+function startRun(hw){au();if(window.flightTrackGameStarted)flightTrackGameStarted();const c=CH[S.char];const mhp=c.hp+S.meta.hp*10;
  G={t:0,p:{x:0,y:0,hp:mhp,mhp,inv:0,face:1,vx:0,vy:0,walk:0},en:[],pr:[],pools:[],eb:[],gems:[],fx:[],dn:[],bolts:[],lvl:1,xp:0,kills:0,gold:0,
   w:{},ps:{},evo:{},mythic:{},cd:{},choice:null,queue:0,spawnAcc:0,phase:0,bossI:0,boss:null,eliteT:45,paused:false,over:null,rerolls:S.meta.reroll|0,revive:S.meta.revive|0,
   tut:!S.tut?{step:0,t:0}:null,flash:0,gemChain:0,gemT:0,orbA:0,auto:false,god:false,curse:S.curse,auraT:0,char:S.char,dmgDealt:0,tele:[],drops:[],blood:{t:new Map(),old:null,fade:0},slotW:slotCapW(),slotP:slotCapP(),statsOpen:false,formBanner:0,chal:null};
@@ -215,8 +214,8 @@ function startRun(hw){au();if(window.flightTrackGameStarted)flightTrackGameStart
  dbTrack('run_start',G.hw?{mode:'halloween',hero:HERO_ID[S.char]}:{mode:rm,hero:HERO_ID[S.char],curse:G.curse|0})}
 const startHw=()=>startRun(1);
 // ===== stats =====
-const st=()=>{const ps=G.ps,c=G.char,ch=G.chal||null,b=(G&&G.runBless)||{};return{dmg:(1+.12*(ps.might||0)+.05*M.might)*(1+.01*(S.forge.mastery|0))*(1+infV('dmg'))*(ch?.playerDmg||1)*(b.might?1.1:1),cd:Math.pow(.92,ps.tome||0)*Math.pow(.94,ps.haste||0)*Math.max(.5,1-infV('cd')),mag:(72)*(1+.35*(ps.magnet||0)+.15*M.magnet+infV('mag')),area:(1+.12*(ps.area||0)+infV('area'))*(c===2?1.2:1),
- armor:(ps.armor||0)+(ps.thorns||0)+M.armor+(c===1?1:0)+Math.floor(infV('armor'))+(b.armor?1:0),spd:110*CH[c].spd*(1+.08*(ps.boots||0)+.04*M.speed+infV('spd')),crit:Math.min(.75,.05*(ps.luck||0)+(c===3?.15:0)+.03+infV('crit')),greed:1+.15*M.greed+.1*(ps.luck||0)+.25*G.curse+(b.greed?0.15:0),xpm:c===0?1.1:1,pierce:(ps.pierce||0)|0,vamp:(ps.vamp||0)*.04,thorns:.35*(ps.thorns||0)}};
+const st=()=>{const ps=G.ps,c=G.char,ch=G.chal||null,b=(G&&G.runBless)||{};return{dmg:(1+.12*(ps.might||0)+.05*S.meta.might)*(1+.01*(S.forge.mastery|0))*(1+infV('dmg'))*(ch?.playerDmg||1)*(b.might?1.1:1),cd:Math.pow(.92,ps.tome||0)*Math.pow(.94,ps.haste||0)*Math.max(.5,1-infV('cd')),mag:(72)*(1+.35*(ps.magnet||0)+.15*S.meta.magnet+infV('mag')),area:(1+.12*(ps.area||0)+infV('area'))*(c===2?1.2:1),
+ armor:(ps.armor||0)+(ps.thorns||0)+S.meta.armor+(c===1?1:0)+Math.floor(infV('armor'))+(b.armor?1:0),spd:110*CH[c].spd*(1+.08*(ps.boots||0)+.04*S.meta.speed+infV('spd')),crit:Math.min(.75,.05*(ps.luck||0)+(c===3?.15:0)+.03+infV('crit')),greed:1+.15*S.meta.greed+.1*(ps.luck||0)+.25*G.curse+(b.greed?0.15:0),xpm:c===0?1.1:1,pierce:(ps.pierce||0)|0,vamp:(ps.vamp||0)*.04,thorns:.35*(ps.thorns||0)}};
 let SC=null;
 // ===== input =====
 cv.addEventListener('pointerdown',e=>{e.preventDefault();au();if(trans)return;const X=e.clientX,Y=e.clientY;
@@ -224,11 +223,12 @@ cv.addEventListener('pointerdown',e=>{e.preventDefault();au();if(trans)return;co
  if(scene==='play'&&G&&!G.choice&&!G.paused&&!G.over){if(e.pointerType==='mouse'||e.pointerType==='pen'){mt.on=true;mt.id=e.pointerId;mtSet(X,Y);return}joy.on=true;joy.id=e.pointerId;joy.ox=X;joy.oy=Y;joy.x=X;joy.y=Y}});
 addEventListener('pointermove',e=>{if(joy.on&&e.pointerId===joy.id){joy.x=e.clientX;joy.y=e.clientY}if(mt.on&&e.pointerId===mt.id){if(e.buttons===0)mt.on=false;else mtSet(e.clientX,e.clientY)}});
 const up=e=>{if(e.pointerId===joy.id)joy.on=false;if(e.pointerId===mt.id)mt.on=false};const mtOff=()=>{mt.on=false};addEventListener('blur',mtOff);document.documentElement.addEventListener('mouseleave',mtOff);addEventListener('pointerup',up);addEventListener('pointercancel',up);
-// mouse/trackpad device (not touch-only): show keyboard hints on the choice screen
-const FINE=matchMedia('(hover:hover) and (pointer:fine)');
+// keyboard hints on the choice screen: shown for a mouse/trackpad device, and as soon as a real mouse or key is used, because some browsers
+// (seen in Zen) report no mouse when there is one
+let KB=matchMedia('(hover:hover) and (pointer:fine)').matches;addEventListener('keydown',()=>{KB=true});addEventListener('pointermove',e=>{if(e.pointerType==='mouse')KB=true});
 const keysOff=()=>{for(const k in keys)keys[k]=0};addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey){keysOff();return}keys[e.key.toLowerCase()]=1;if((e.key==='Tab'||e.key==='t')&&G&&scene==='play'&&!G.choice&&!G.over){e.preventDefault();G.statsOpen=!G.statsOpen}if(e.key==='p'&&G&&scene==='play')G.paused=!G.paused;if(e.key==='Escape'&&!trans){if(scene==='codex')go(codex.back);else if(scene==='settings')go('title');else if(scene==='shop'||scene==='chars')go('title');else if(scene==='lb'){lb.rank=null;go(lb.back)}else if(scene==='events')go('title')}
  // choice screen: 1-4 picks a card, R rerolls; same .35s guard as clicks so a held/mashed key can't insta-pick
- if(G&&scene==='play'&&G.choice&&!e.repeat){const c=G.choice,i=+e.key-1;if(c.t>.35){if(i>=0&&i<c.cards.length)choose(c.cards[i]);else if(e.key.toLowerCase()==='r'&&G.rerolls>0){sfx.click();vib(6);reroll()}}}});addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=0;if(k==='meta'||k==='os'||k==='control'||k==='alt')keysOff()});addEventListener('blur',keysOff);document.addEventListener('visibilitychange',()=>{if(document.hidden)keysOff()});
+ if(G&&scene==='play'&&G.choice&&!e.repeat){const c=G.choice,i=(/^Digit[1-9]$/.test(e.code)?+e.code[5]:+e.key)-1;if(c.t>.35){if(i>=0&&i<c.cards.length)choose(c.cards[i]);else if(e.key.toLowerCase()==='r'&&G.rerolls>0){sfx.click();vib(6);reroll()}}}});addEventListener('keyup',e=>{const k=e.key.toLowerCase();keys[k]=0;if(k==='meta'||k==='os'||k==='control'||k==='alt')keysOff()});addEventListener('blur',keysOff);document.addEventListener('visibilitychange',()=>{if(document.hidden)keysOff()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&scene==='play'&&G&&!G.over){G.paused=true;save()}});
 addEventListener('blur',()=>{if(scene==='play'&&G&&!G.over&&!G.auto)G.paused=true});
 // ===== helpers =====
@@ -975,8 +975,8 @@ function drawChoice(){const g=G,c=g.choice;x.fillStyle='rgba(30,20,10,'+Math.min
   icon(cd.kind==='i'?'p':cd.kind,cd.kind==='i'?INF[cd.k].ic:cd.k,x0+36*U,y+ch/2,20*U);
   const descW=cw-84*U;if(my&&mythicKey()===cd.k)txt('Fuse now · frees slot',x0+70*U,y+ch*.88,10,'#b82020','left',false);if(cd.kind==='i')txt('∞',x0+52*U,y+ch/2+14*U,12,pal.gold,'center',false);txt(fitTxt(inf.tag,descW,10),x0+70*U,y+ch*.24,fitSz(inf.tag,descW,10),ev?'#c8452f':MU.lbl,'left',false);txt(fitTxt(inf.n,descW,16),x0+70*U,y+ch*.47,fitSz(inf.n,descW,16),MU.ink,'left',false);if(my)txt(inf.d,x0+70*U,y+ch*.74,fitSz(inf.d,descW,11),MU.sec,'left',false);else txt(fitTxt(inf.d,descW,11),x0+70*U,y+ch*.74,fitSz(inf.d,descW,11),MU.sec,'left',false);
   if(inf.lv){const pipC=Math.min(WP_MAX,8),pipW=7*U,pip0=x0+cw-6*U-pipC*pipW;for(let s=0;s<pipC;s++)rr(pip0+s*pipW,y+10*U,pipW-3*U,pipW-3*U,2*U,s<inf.lv?'#e0a526':'#d6c49a')}
-  if(FINE.matches){rr(x0+7*U,y+7*U,17*U,17*U,4*U,'rgba(139,106,58,.18)');txt(''+(i+1),x0+15.5*U,y+15.5*U,11,MU.lbl,'center',false)}x.globalAlpha=1});
- if(g.rerolls>0)button('↻ REROLL ('+g.rerolls+')'+(FINE.matches?' · R':''),W/2-80*U,H*(tall?.9:.9),160*U,UI.sec[1]*U,reroll,'#6a5acd',14)}
+  if(KB){rr(x0+7*U,y+7*U,17*U,17*U,4*U,'rgba(139,106,58,.18)');txt(''+(i+1),x0+15.5*U,y+15.5*U,11,MU.lbl,'center',false)}x.globalAlpha=1});
+ if(g.rerolls>0)button('↻ REROLL ('+g.rerolls+')'+(KB?' · R':''),W/2-80*U,H*(tall?.9:.9),160*U,UI.sec[1]*U,reroll,'#6a5acd',14)}
 // Halloween HUD: ritual boss bars up top; Night Rank ladder + Soul Embers meter (and the ritual countdown) at the bottom
 function hwHud(g,t){const h=g.hw,cost=hwCost(),combo=hwCombo(),live=h.live.length,ok=!live&&h.embers>=cost,idle=!g.choice&&!g.paused&&!g.over;
  let by=t+(g.inf&&Object.keys(g.inf).length?126:108)*U;for(const e of h.live){const bw=W-120*U;rr(60*U,by,bw,14*U,6*U,pal.ink);rr(62*U,by+2*U,(bw-4*U)*Math.max(0,e.hp/e.mhp),10*U,5*U,e.hb==='gourd'?'#ff8a1a':'#c8452f');txt(HB[e.hb].n,W/2,by+7*U,10,pal.paper);by+=18*U}
@@ -1424,7 +1424,7 @@ addEventListener('unhandledrejection',e=>{const r=e.reason;dvErr('rejection',r&&
 for(const k of['error','warn']){const o=console[k].bind(console);console[k]=(...a)=>{const er=a.find(v=>v instanceof Error);dvErr('console.'+k,a.map(v=>v instanceof Error?v.message:typeof v==='string'?v:(()=>{try{return JSON.stringify(v)}catch(e){return String(v)}})()).join(' '),er?er.stack:(new Error().stack||'').split('\n').slice(2).join('\n'));o(...a)}}
 // a debug run banks nothing: the first debug action snapshots the save and pauses writes, and the run's end (or the next run) puts it back
 const dvMark=()=>{DV.used=1;if(G&&!G.dbg){G.dbg=1;if(!NOSAVE){DV.S0=JSON.stringify(S);NOSAVE=1;DV.own=1}}};
-const dvBank=()=>{if(!DV.own)return;S=JSON.parse(DV.S0);M=S.meta;NOSAVE=0;DV.own=0};
+const dvBank=()=>{if(!DV.own)return;S=JSON.parse(DV.S0);NOSAVE=0;DV.own=0};
 const _er=endRun;endRun=function(w){_er(w);if(G&&G.over)dvBank()};const _sr=startRun;startRun=function(hw){dvBank();_sr(hw)};
 const _tSend=tSend;tSend=r=>{if(!DV.used&&!(G&&G.dbg))_tSend(r)};
 const _dbt=window.dbTrack;window.dbTrack=(n,p)=>{if(!DV.used&&!NOSAVE&&!(G&&G.dbg)&&_dbt)_dbt(n,p)};
@@ -1534,14 +1534,14 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;dvKey(e)
 // ---- replay: ?report=<id> loads that moment frozen; storage, cloud sync and telemetry are off (NOSAVE) ----
 async function dvReplay(id){const bn=dvEl('dvR');bn.innerHTML=`<b>REPLAY</b><span>${id} · loading…</span>`;
  try{if(!/^[\w-]+$/.test(id))throw new Error('bad report id');const res=await fetch('/__dev/reports/'+id+'/report.json',{cache:'no-store'});if(!res.ok)throw new Error('report.json: HTTP '+res.status);const j=await res.json();
-  S=dvDec(j.state.S);M=S.meta;G=j.state.G?dvDec(j.state.G):null;runMode=j.runMode||'classic';clock=j.clock||0;SC=null;trans=null;
+  S=dvDec(j.state.S);G=j.state.G?dvDec(j.state.G):null;runMode=j.runMode||'classic';clock=j.clock||0;SC=null;trans=null;
   if(G){G.blood={t:new Map(),old:null,fade:0};G.dbg=1}scene=G||j.scene!=='play'?j.scene:'title';DV.ts=0;DV.used=1;
   bn.innerHTML='<b></b><span></span><button data-k="p">▶ Resume</button><button data-k="s">Step</button>';bn.querySelector('b').textContent='REPLAY '+j.id;bn.querySelector('span').textContent=j.note||'(no note)';bn.title=j.note||'';
   bn.querySelector('[data-k=p]').onclick=()=>{DV.ts=DV.ts?0:1;bn.querySelector('[data-k=p]').textContent=DV.ts?'❚❚ Freeze':'▶ Resume';if(DV.open)dvMenu()};bn.querySelector('[data-k=s]').onclick=()=>{DV.ts=0;DV.step=1;bn.querySelector('[data-k=p]').textContent='▶ Resume'}}
  catch(e){bn.querySelector('span').textContent=id+' · could not load: '+e.message;console.error(e)}}
 if(RPQ)dvReplay(RPQ);
 window.__dev={enc:dvEnc,dec:dvDec,report:dvReport,build:dvBuild,menu:dvToggle,do:dvDo,state:DV};
-if(DEVQ)Object.assign(window.__dev,{getG:()=>G,getScene:()=>scene,setScene:s=>{trans=null;scene=s},openChoice,cards,cardInfo,getS:()=>S,getMETA:()=>META,WP_MAX,PS_MAX,wAt,slotCapW,slotCapP,chalSeed,MYTHIC,mythicKey,shopBuy,save,rawSave,go,startRun,newRun:()=>{M=S.meta;scene='play';trans=null;startRun(0)},wPower:k=>{if(!G||!G.w[k])return 0;const l=wLv(k),e=!!G.evo[k],s=wAt(k,l,e);return s.n*s.dmg},getBtns:()=>btns.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,k:b.k})),getTitleLayout:()=>titleLayout,clickBtn:pat=>{const b=btns.find(t=>String(t.k).includes(pat));if(b){b.f();return true}return false},setEvLiveMock:e=>{evLiveMock=e},setEvLiveMockByKey:k=>{evLiveMock=EVL.find(e=>e.key===k)||null},clearEvLiveMock:()=>{evLiveMock=null},titleQuality:()=>({level:LA.qual.level,forced:LA.qual.forced,median:LA.qual.median,measuring:LA.qual.measuring,ready:LA.ready,failed:LA.failed}),setTitleQualityLevel:n=>{LA.qual.forced=n;LA.cache=null},clearTitleQualityForce:()=>{LA.qual.forced=null;LA.cache=null},getLa:()=>LA,drawBounds:()=>{const g=G,c=g&&g.choice;if(!c)return null;const n=c.cards.length,tall=n>4,topY=H*(tall?.17:.22),botY=H*.86,ch=Math.min((tall?72:96)*U,(botY-topY)/n-UI.gap*U),ry=topY+(n-1)*(ch+UI.gap*U)+ch,rh=H*(tall?.9:.9)+UI.sec[1]*U;return{cardsBottom:ry,rerollTop:rh,overlap:ry>rh-2*U,n}}});
+if(DEVQ)Object.assign(window.__dev,{getG:()=>G,getScene:()=>scene,setScene:s=>{trans=null;scene=s},openChoice,cards,cardInfo,getS:()=>S,getMETA:()=>META,WP_MAX,PS_MAX,wAt,slotCapW,slotCapP,chalSeed,MYTHIC,mythicKey,shopBuy,save,rawSave,go,startRun,newRun:()=>{scene='play';trans=null;startRun(0)},wPower:k=>{if(!G||!G.w[k])return 0;const l=wLv(k),e=!!G.evo[k],s=wAt(k,l,e);return s.n*s.dmg},getBtns:()=>btns.map(b=>({x:b.x,y:b.y,w:b.w,h:b.h,k:b.k})),getTitleLayout:()=>titleLayout,clickBtn:pat=>{const b=btns.find(t=>String(t.k).includes(pat));if(b){b.f();return true}return false},setEvLiveMock:e=>{evLiveMock=e},setEvLiveMockByKey:k=>{evLiveMock=EVL.find(e=>e.key===k)||null},clearEvLiveMock:()=>{evLiveMock=null},titleQuality:()=>({level:LA.qual.level,forced:LA.qual.forced,median:LA.qual.median,measuring:LA.qual.measuring,ready:LA.ready,failed:LA.failed}),setTitleQualityLevel:n=>{LA.qual.forced=n;LA.cache=null},clearTitleQualityForce:()=>{LA.qual.forced=null;LA.cache=null},getLa:()=>LA,drawBounds:()=>{const g=G,c=g&&g.choice;if(!c)return null;const n=c.cards.length,tall=n>4,topY=H*(tall?.17:.22),botY=H*.86,ch=Math.min((tall?72:96)*U,(botY-topY)/n-UI.gap*U),ry=topY+(n-1)*(ch+UI.gap*U)+ch,rh=H*(tall?.9:.9)+UI.sec[1]*U;return{cardsBottom:ry,rerollTop:rh,overlap:ry>rh-2*U,n}}});
 }
 // Christopher's key art, split into parallax depth layers (sky/back plate, bosses+crowd, King Cube, foreground floor),
 // with camera drift, embers, sunset light shafts, heat shimmer, a pulsing glow behind King Cube and a cinematic intro.
