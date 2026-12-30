@@ -597,7 +597,8 @@ describe("integration", { skip: !DB && "DATABASE_URL is not set" }, () => {
 
         const all = await beta();
         assert.deepEqual([all.kpis.players, all.kpis.new_players, all.kpis.sessions, all.kpis.runs, all.kpis.classic_runs, all.kpis.quits], [2, 2, 2, 2, 1, 1]);
-        assert.deepEqual(all.versions.map((v) => [v.version, v.runs]), [["aaaaaaaa", 1], ["bbbbbbbb", 1]]);
+        assert.deepEqual(all.versions.map((v) => [v.version, v.runs, v.players, v.median_s, v.classic_runs, v.classic_wins, v.quits]), [["aaaaaaaa", 1, 1, run.time_s, 1, 0, 0], ["bbbbbbbb", 1, 1, run.time_s, 0, 0, 1]]);
+        assert.deepEqual([(await beta("&ago=24")).kpis.runs, (await beta("&ago=24")).versions.length], [0, 2], "the day before is empty, versions ignore the range");
         assert.deepEqual(all.deaths, [{ cause: "boss2", n: 1 }]);
         assert.equal(all.death_minutes[7], 1);
         assert.deepEqual(all.items.filter((i) => i.key === "bolt" || i.kind === "mythic").map((i) => [i.kind, i.key, i.runs]), [["evo", "bolt", 2], ["mythic", "tempest", 1], ["w", "bolt", 2]]);

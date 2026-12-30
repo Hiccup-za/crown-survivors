@@ -1,0 +1,36 @@
+{
+  "name": "crown-survivors-admin",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@bklit/ui": "0.1.0-beta.1",
+    "@fontsource-variable/rubik": "6.0.1",
+    "clsx": "2.1.1",
+    "d3-shape": "3.2.0",
+    "motion": "15.0.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwind-merge": "3.7.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/d3-shape": "3.2.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.18",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

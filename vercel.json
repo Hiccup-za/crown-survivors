@@ -1,10 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ \"$MIGRATE_ON_PREVIEW_BUILD\" = \"1\" ]; then npm ci --prefix api && npm run migrate --prefix api; fi",
+  "buildCommand": "if [ \"$VERCEL_ENV\" = \"preview\" ] && [ \"$MIGRATE_ON_PREVIEW_BUILD\" = \"1\" ]; then npm ci --prefix api && npm run migrate --prefix api; fi && npm run build:admin",
   "functions": { "api/index.ts": { "includeFiles": "beta/**" } },
   "rewrites": [
     { "source": "/beta", "destination": "/api" },
-    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin", "destination": "/admin/index.html" },
     { "source": "/auth/:path*", "destination": "/api" },
     { "source": "/api/:path*", "destination": "/api" }
   ]

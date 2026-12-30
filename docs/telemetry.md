@@ -58,14 +58,24 @@ Limit rows prune themselves (1% of requests delete rows older than 1 h / 2 days)
 
 ## Dashboard
 
-`/admin` (`public/admin.html`) charts everything above from `GET /api/admin/stats?from=YYYY-MM-DD&to=YYYY-MM-DD`
-(`api/_src/admin.ts`; `to` exclusive, days in SAST, at most 120), or `?hours=N` for the last N hours (1 to 168,
-bucketed by hour, ending at the close of the current hour). `/api/admin/players` takes the same range parameters.
-The page offers the event, 24, 48 and 72 hours, and 7, 30 and 90 days. Only emails listed in `ADMIN_EMAILS` can read it:
-enter one on the page and Better Auth emails a single-use magic link (10 minutes, sent through Resend). Other
-addresses get the same "sent" reply but no email, so no account is created for them. Signing in with X no longer
-grants admin access. A badge in the header shows which deployment the page reads
-from (`env` from `GET /api/health`): Production, Preview or Local. Signed out, the page shows only the sign-in card.
+`/admin` shows everything above. How the page is built and run: [admin.md](admin.md). It reads:
+
+| Route | Returns |
+| --- | --- |
+| `GET /api/admin/stats` | The Live view: totals, activity, heroes, progression and the event |
+| `GET /api/admin/beta` | The Beta view, from the beta's own tables ([beta.md](beta.md)) |
+| `GET /api/admin/players` | Players active in a range, or matching `?q=` |
+| `GET /api/admin/players/user/:id`, `/install/:id` | One profile: cloud save, devices, boards and latest 50 runs |
+| `GET /api/admin/leaderboard` | The live and event boards, with a link to each profile |
+
+The first three take a range: `?from=YYYY-MM-DD&to=YYYY-MM-DD` (`to` exclusive, days in SAST, at most 120) or
+`?hours=N` (1 to 168, bucketed by hour, ending at the close of the current hour). `&ago=N` moves an hours range back by
+N hours (0 to 168). The page uses it to compare the last 24 hours with the 24 before.
+
+Only emails listed in `ADMIN_EMAILS` can read any of it: enter one on the page and Better Auth emails a single-use magic
+link (10 minutes, sent through Resend). Other addresses get the same "sent" reply but no email, so no account is created
+for them. Signing in with X does not grant access. A badge in the header shows which deployment the page reads from
+(`env` from `GET /api/health`): Production, Preview or Local. Signed out, the page shows only the sign-in card.
 
 ### Preview data
 

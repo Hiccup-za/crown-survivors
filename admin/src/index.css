@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@import "@bklit/ui/tailwind.css";
+@import "@fontsource-variable/rubik/wght.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant ultra (@media (min-width: 2200px));
+
+/*
+ * Dark only, in neutral greys. Colour is for data: one per mode, plus green and red for better and worse. The mode colours
+ * stay apart for colour-blind readers in any order, and the grey one is told apart by how light it is.
+ */
+:root {
+  color-scheme: dark;
+  --bg: #0f0f0f; --card: #191919; --subtle: #262626; --line: #2e2e2e; --line-strong: #4a4a4a;
+  --ink: #f2f2f2; --muted: #a3a3a3; --accent: #338ced;
+  --good: #4ade80; --bad: #f87171;
+  --c-classic: #338ced; --c-endless: #00b894; --c-halloween: #c99200; --c-challenge: #c8c8c8;
+  /* affectUI */
+  --aui-font: "Rubik Variable", ui-sans-serif, system-ui, sans-serif;
+  --aui-ink: var(--ink); --aui-muted: var(--muted); --aui-surface: var(--card); --aui-subtle: var(--subtle);
+  --aui-border: var(--line); --aui-border-strong: var(--line-strong); --aui-placeholder: var(--muted);
+  --aui-blue: var(--accent); --aui-focus: var(--ink); --aui-danger: var(--bad); --aui-red: var(--bad); --aui-success: var(--good);
+  --aui-radius: 10px;
+  /* bklit */
+  --chart-1: var(--c-classic); --chart-2: var(--c-endless); --chart-3: var(--c-halloween); --chart-4: var(--c-challenge);
+  --chart-grid: var(--line); --chart-label: var(--muted); --chart-crosshair: var(--line-strong);
+  --chart-tooltip-background: var(--card); --chart-tooltip-foreground: var(--ink); --chart-tooltip-muted: var(--muted);
+  --bklit-foreground: var(--ink); --bklit-muted-foreground: var(--muted); --bklit-border: var(--line);
+}
+@theme inline {
+  --color-bg: var(--bg); --color-card: var(--card); --color-subtle: var(--subtle); --color-line: var(--line); --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink); --color-muted: var(--muted); --color-accent: var(--accent);
+  --color-good: var(--good); --color-bad: var(--bad);
+  --font-sans: "Rubik Variable", ui-sans-serif, system-ui, sans-serif;
+}
+@layer base {
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 6px; }
+  td, .tabular { font-variant-numeric: tabular-nums; }
+}
+/* Initials on grey, like the rest. Outside the layers, so it wins over the component's own styles. */
+html.dark .ui-avt { --ui-avt-bg-s: 0%; --ui-avt-fg-s: 0%; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

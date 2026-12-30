@@ -57,10 +57,17 @@ test("R4 parseRange accepts up to 120 days and rejects bad ranges", () => {
 
 test("R4 parseHours ends at the close of the current hour and accepts 1 to 168 hours", () => {
   const now = Date.parse("2026-10-30T14:25:10Z");
-  assert.deepEqual(parseHours("24", now), { from: "2026-10-29T15:00:00.000Z", to: "2026-10-30T15:00:00.000Z", bucket: "hour" });
-  assert.deepEqual(parseHours("72", now), { from: "2026-10-27T15:00:00.000Z", to: "2026-10-30T15:00:00.000Z", bucket: "hour" });
-  assert.equal(parseHours("168", now)?.from, "2026-10-23T15:00:00.000Z");
-  for (const bad of [undefined, "", "0", "169", "-1", "1.5", "24h", "abc"]) assert.equal(parseHours(bad, now), null, String(bad));
+  assert.deepEqual(parseHours("24", "0", now), { from: "2026-10-29T15:00:00.000Z", to: "2026-10-30T15:00:00.000Z", bucket: "hour" });
+  assert.deepEqual(parseHours("72", "0", now), { from: "2026-10-27T15:00:00.000Z", to: "2026-10-30T15:00:00.000Z", bucket: "hour" });
+  assert.equal(parseHours("168", undefined, now)?.from, "2026-10-23T15:00:00.000Z");
+  for (const bad of [undefined, "", "0", "169", "-1", "1.5", "24h", "abc"]) assert.equal(parseHours(bad, "0", now), null, String(bad));
+});
+
+test("R4 parseHours with ago is the window right before, touching the current one", () => {
+  const now = Date.parse("2026-10-30T14:25:10Z");
+  assert.deepEqual(parseHours("24", "24", now), { from: "2026-10-28T15:00:00.000Z", to: "2026-10-29T15:00:00.000Z", bucket: "hour" });
+  assert.equal(parseHours("24", "168", now)?.to, "2026-10-23T15:00:00.000Z");
+  for (const bad of ["", "-1", "169", "1.5", "abc"]) assert.equal(parseHours("24", bad, now), null, bad);
 });
 
 test("R4 ipHash is null without an IP and changes with the day", () => {

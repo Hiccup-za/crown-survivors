@@ -3,7 +3,7 @@ import { pool } from "./db.js";
 
 // The Beta view of /admin (docs/beta.md). Reads the beta tables only, as getAdminStats reads the live ones only.
 
-const RECENT = 50;
+const RECENT = 200;
 /** Deaths are counted per minute of the run; the last bucket is everything after. */
 export const DEATH_MINUTES = 20;
 
@@ -12,7 +12,7 @@ export interface BetaStats {
   generated_at: string;
   version: string | null;
   /** Every build of the beta page that was played, oldest first, whatever the range. */
-  versions: { version: string; first_at: string; runs: number }[];
+  versions: { version: string; first_at: string; runs: number; players: number; median_s: number; classic_runs: number; classic_wins: number; quits: number }[];
   kpis: {
     players: number; new_players: number; sessions: number; avg_session_s: number; signed_in_share: number; touch_share: number;
     runs: number; median_run_s: number; classic_runs: number; classic_wins: number; quits: number;
@@ -41,7 +41,12 @@ export async function getBetaStats(range: Range, version: string | null): Promis
   const FIRSTS = `firsts AS (SELECT install_id, min(started_at) AS at FROM beta_sessions GROUP BY install_id)`;
   const MEDIAN = `coalesce(percentile_cont(0.5) WITHIN GROUP (ORDER BY time_s), 0)::float`;
   const [versions, kpis, daily, modes, heroes, deaths, minutes, items, upgrades, recent] = await Promise.all([
-    pool.query(`SELECT version, min(created_at) AS first_at, count(*)::int AS runs FROM beta_runs WHERE version <> '' GROUP BY version ORDER BY 2`),
+    pool.query(
+      `SELECT version, min(created_at) AS first_at, count(*)::int AS runs, count(DISTINCT install_id)::int AS players, ${MEDIAN} AS median_s,
+         count(*) FILTER (WHERE mode = 'classic')::int AS classic_runs, count(*) FILTER (WHERE mode = 'classic' AND result = 'win')::int AS classic_wins,
+         count(*) FILTER (WHERE result = 'quit')::int AS quits
+       FROM beta_runs WHERE version <> '' GROUP BY version ORDER BY 2`,
+    ),
     pool.query(
       `WITH ${BOUNDS}, ${S}, ${R}, ${FIRSTS}
        SELECT (SELECT count(DISTINCT install_id) FROM s)::int AS players,
