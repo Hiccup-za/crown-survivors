@@ -2,7 +2,7 @@
 
 First-party gameplay stats stored in our own Neon database, next to the leaderboards. They exist so we can
 report on progression (gold, Pumpkin Crowns, codex, upgrades), runs and sessions across **all** players,
-not just the ones who sign in with X. They never feed a leaderboard.
+not just the ones who sign in with X. They never feed a leaderboard. The passcode-gated beta has its own tables and is never counted here (`docs/beta.md`).
 
 This is separate from the Databuddy events in `public/index.html` (`dbTrack`),
 which are unchanged.

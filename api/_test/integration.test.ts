@@ -51,7 +51,8 @@ describe("integration", { skip: !DB && "DATABASE_URL is not set" }, () => {
     emails = [];
     resendStatus = 200;
     await pool.query(`TRUNCATE "user", verification, telemetry_runs, telemetry_sessions, player_snapshots,
-      telemetry_limits, telemetry_ip_installs, player_saves, player_save_devices, save_limits, beta_scores CASCADE`);
+      telemetry_limits, telemetry_ip_installs, player_saves, player_save_devices, save_limits, beta_scores,
+      beta_sessions, beta_runs, beta_snapshots CASCADE`);
   });
 
   const requestLink = (email: string, callbackURL = "/admin") =>
@@ -174,7 +175,7 @@ describe("integration", { skip: !DB && "DATABASE_URL is not set" }, () => {
 
     test("signed out gets 401 on every admin route", async () => {
       cookie = "";
-      for (const p of ["/players?from=2026-10-01&to=2026-10-08", "/players/user/u1", `/players/install/${ANON}`, "/leaderboard", "/events/harvest-2026/leaderboard"])
+      for (const p of ["/players?from=2026-10-01&to=2026-10-08", "/players/user/u1", `/players/install/${ANON}`, "/leaderboard", "/events/harvest-2026/leaderboard", "/beta?hours=24"])
         assert.equal((await get(p)).status, 401, p);
     });
 
@@ -547,6 +548,65 @@ describe("integration", { skip: !DB && "DATABASE_URL is not set" }, () => {
       const board = await app.request(`${BASE}/api/beta/leaderboard?mode=endless&sort=time`, { headers: { Cookie } });
       assert.equal(((await board.json()) as { rows: { time_s: number }[] }).rows[0].time_s, 5000);
       assert.equal(await count(`SELECT count(*) AS n FROM scores`), 0);
+    });
+
+    describe("analytics", () => {
+      const DEVICE = "11111111-1111-4111-8111-111111111111", OTHER = "22222222-2222-4222-8222-222222222222";
+      const snap = {
+        gold: 900, pumpkin_crowns: 0, runs: 3, wins: 1, kills: 4000, best_s: 700, max_curse: 1, meta: { might: 12, slotW: 1 }, chars: [0],
+        wins_by: {}, pumpkin_by: {}, codex: { items: {}, enemies: {} }, roadmap: { forge: { mastery: 2 } },
+      };
+      const run = {
+        mode: "classic", hero: "king-cube", result: "death", death_cause: "boss2", time_s: 425, kills: 900, level: 21, gold_earned: 60, curse: 0, bosses: 2,
+        build: { w: { bolt: 8, orb: 3 }, ps: { tome: 5 }, evo: { bolt: 1 }, mythic: { tempest: 1 }, inf: {} }, loadout: { meta: { might: 12 }, bless: { hp: 1 }, mastery: 2 },
+      };
+      let Cookie: string;
+      beforeEach(async () => void (Cookie = cookieFrom(await enter(CODE))));
+      const ping = (install_id: string, body: Record<string, unknown> = {}, headers: Record<string, string> = { Cookie }) =>
+        app.request(`${BASE}/api/beta/t`, {
+          method: "POST", headers: { "Content-Type": "application/json", ...headers },
+          body: JSON.stringify({ v: 1, ver: "aaaaaaaa", install_id, session_id: install_id, touch: false, snap, run: null, ...body }),
+        });
+
+      test("a signed-out player's session, run and save land in the beta tables only", async () => {
+        assert.equal((await ping(DEVICE, { run }, {})).status, 403, "needs the passcode");
+        assert.deepEqual(await (await ping(DEVICE, { run })).json(), { ok: true, run: true });
+        const { rows } = await pool.query(`SELECT user_id, version, death_cause, level, build, loadout FROM beta_runs`);
+        assert.deepEqual(rows, [{ user_id: null, version: "aaaaaaaa", death_cause: "boss2", level: 21, build: run.build, loadout: { meta: { might: 12 }, bless: ["hp"], mastery: 2 } }]);
+        assert.equal(await count(`SELECT runs AS n FROM beta_sessions`), 1);
+        assert.equal(await count(`SELECT (save->'roadmap'->'forge'->>'mastery')::int AS n FROM beta_snapshots`), 2);
+        for (const live of ["telemetry_runs", "telemetry_sessions", "player_snapshots", "player_saves", "scores"])
+          assert.equal(await count(`SELECT count(*) AS n FROM ${live}`), 0, live);
+      });
+
+      test("an odd number or an unreadable save never loses the run", async () => {
+        const odd = { ...run, mode: "endless", bosses: 40, kills: 3e9, gold_earned: -5, level: 0, time_s: 90000.4 };
+        assert.equal((await ping(DEVICE, { run: odd, snap: { gold: "?" } })).status, 200);
+        const { rows } = await pool.query(`SELECT bosses, kills, gold_earned, level, time_s FROM beta_runs`);
+        assert.deepEqual(rows, [{ bosses: 40, kills: 2_000_000_000, gold_earned: 0, level: 1, time_s: 90000 }]);
+        assert.equal((await ping(OTHER, { run: { ...run, mode: "speedrun" } })).status, 400);
+      });
+
+      test("the admin's beta stats count beta play, can be narrowed to one version, and leave the live stats at zero", async () => {
+        await ping(DEVICE, { run });
+        await ping(OTHER, { ver: "bbbbbbbb", run: { ...run, mode: "daily", period: "2026-12-30", result: "quit", death_cause: null, build: { ...run.build, mythic: {} } } });
+        await requestLink(ADMIN);
+        const admin = { headers: { Cookie: cookieFrom(await app.request(linkFromEmail())) } };
+        type Stats = import("../_src/beta-stats.js").BetaStats;
+        const beta = async (q = "") => (await (await app.request(`${BASE}/api/admin/beta?hours=24${q}`, admin)).json()) as Stats;
+
+        const all = await beta();
+        assert.deepEqual([all.kpis.players, all.kpis.new_players, all.kpis.sessions, all.kpis.runs, all.kpis.classic_runs, all.kpis.quits], [2, 2, 2, 2, 1, 1]);
+        assert.deepEqual(all.versions.map((v) => [v.version, v.runs]), [["aaaaaaaa", 1], ["bbbbbbbb", 1]]);
+        assert.deepEqual(all.deaths, [{ cause: "boss2", n: 1 }]);
+        assert.equal(all.death_minutes[7], 1);
+        assert.deepEqual(all.items.filter((i) => i.key === "bolt" || i.kind === "mythic").map((i) => [i.kind, i.key, i.runs]), [["evo", "bolt", 2], ["mythic", "tempest", 1], ["w", "bolt", 2]]);
+        assert.deepEqual(all.daily.reduce((a, d) => [a[0] + d.players, a[1] + d.classic, a[2] + d.challenge], [0, 0, 0]), [2, 1, 1]);
+        assert.deepEqual((await beta("&version=bbbbbbbb")).modes.map((m) => [m.mode, m.runs]), [["daily", 1]]);
+
+        const live = (await (await app.request(`${BASE}/api/admin/stats?hours=24`, admin)).json()) as { kpis: { players: number; runs: number } };
+        assert.deepEqual([live.kpis.players, live.kpis.runs], [0, 0]);
+      });
     });
   });
 });

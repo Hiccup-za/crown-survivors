@@ -65,7 +65,7 @@ export interface TelemetryInput {
 
 type V<T> = { ok: true; value: T } | { ok: false; error: string };
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HERO_RE = /^[a-z0-9_-]{1,32}$/i;
 const EVENT_RE = /^[a-z0-9-]{1,40}$/;
 const KEY_RE = /^[a-z0-9:_-]{1,48}$/i;
@@ -74,13 +74,13 @@ const MAX_KEYS = 600;
 
 const isInt = (v: unknown, min: number, max: number): v is number =>
   typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
-const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+export const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const optInt = (v: unknown, min: number, max: number): v is number | null | undefined => v == null || isInt(v, min, max);
 
 // Nested maps come straight from old saves, so a bad entry is dropped rather than failing the whole ping.
 
 /** {key: int} with bounded keys and values (meta levels, wins per hero, build levels). */
-function intMap(v: unknown, max: number): Record<string, number> | null {
+export function intMap(v: unknown, max: number): Record<string, number> | null {
   if (v == null) return {};
   if (!isObj(v)) return null;
   const out: Record<string, number> = {};

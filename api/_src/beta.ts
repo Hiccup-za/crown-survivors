@@ -3,10 +3,11 @@ import { readFileSync } from "node:fs";
 import { type Context, Hono } from "hono";
 import { getCookie, setCookie } from "hono/cookie";
 import type { Session } from "./auth.js";
+import { parseBetaPing, recordBetaPing } from "./beta-telemetry.js";
 import { getBetaLeaderboard, getMyBetaRank, insertBetaScore, parseBetaBoard, validateBetaScore } from "./beta-scores.js";
 import { pool } from "./db.js";
 import { RATE_LIMIT_SECONDS } from "./scores.js";
-import { ipHash } from "./telemetry.js";
+import { ipHash, TELEMETRY_MAX_BYTES } from "./telemetry.js";
 
 // Passcode-gated beta (docs/beta.md). The page lives in beta/, outside public/, so this function is the only way to
 // get it. BETA_PASSCODE is an environment variable because the repository is public. Unset means closed.
@@ -30,9 +31,11 @@ function hasAccess(c: Context): boolean {
   return !!want && !!got && same(got, want);
 }
 
+const clientIp = (c: Context) => ipHash(c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || c.req.header("x-real-ip"));
+
 /** Counts a passcode try against the IP. Shares telemetry_limits (pruned there) under its own key. */
 async function tooManyTries(c: Context): Promise<boolean> {
-  const ip = ipHash(c.req.header("x-forwarded-for")?.split(",")[0]?.trim() || c.req.header("x-real-ip"));
+  const ip = clientIp(c);
   if (!ip) return false;
   const { rows } = await pool.query<{ hits: number }>(
     `INSERT INTO telemetry_limits (ip_hash, window_start)
@@ -45,7 +48,9 @@ async function tooManyTries(c: Context): Promise<boolean> {
 }
 
 let game: string | undefined;
-const gameHtml = () => (game ??= readFileSync(new URL("../../beta/index.html", import.meta.url), "utf8"));
+/** The page carries a hash of itself, so every run says which build of the beta it was played on. */
+const stampVersion = (html: string) => html.replace("__BETA_VERSION__", createHash("sha256").update(html).digest("hex").slice(0, 8));
+const gameHtml = () => (game ??= stampVersion(readFileSync(new URL("../../beta/index.html", import.meta.url), "utf8")));
 
 const gatePage = (message = "", closed = false) => `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2a1d10">
@@ -107,13 +112,27 @@ betaPage.post("/", async (c) => {
   return c.redirect("/beta", 303);
 });
 
-/** /api/beta/*: the beta's own leaderboard. Mounted after the session lookup. */
+/** /api/beta/*: the beta's own analytics and leaderboard. Mounted after the session lookup. */
 export const betaApi = new Hono<{ Variables: { user: Session["user"] | null } }>();
 
 betaApi.use(async (c, next) => {
   c.header("Cache-Control", "private, no-store");
   if (!hasAccess(c)) return c.json({ error: "beta passcode required" }, 403);
   await next();
+});
+
+/** Session, latest save and finished run of every beta player, signed in or not. */
+betaApi.post("/t", async (c) => {
+  const text = await c.req.text();
+  if (text.length > TELEMETRY_MAX_BYTES) return c.json({ error: "payload too large" }, 413);
+  let body: unknown = null;
+  try {
+    body = JSON.parse(text);
+  } catch {}
+  const ping = parseBetaPing(body);
+  if (!ping) return c.json({ error: "bad ids or run" }, 400);
+  const res = await recordBetaPing(c.get("user")?.id ?? null, clientIp(c), ping);
+  return "limited" in res ? c.json({ error: "too many requests" }, 429) : c.json({ ok: true, run: res.run });
 });
 
 const BOARD_ERROR = "bad mode, period or sort";
