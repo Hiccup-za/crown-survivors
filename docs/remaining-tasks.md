@@ -73,6 +73,4 @@ Tasks:
 
 ## 4. Small leftovers
 
-- [ ] Overview "Avg session" note says "bounces left out", which is misleading. Change it to "sessions with a run or save change" (`public/admin.html`)
-- [ ] Document the Players tab, profiles and `/api/admin/players*`, `/api/admin/leaderboard` in `docs/telemetry.md`
 - [ ] Merge `feature/halloween-event` after cloud save (rebased 2026-10-30, ready for review): its `002_event_scores.sql` is already applied to production but not in `main`

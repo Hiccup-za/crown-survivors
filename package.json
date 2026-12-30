@@ -1,12 +1,14 @@
 {
   "name": "crown-survivors",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "private": true,
   "scripts": {
-    "typecheck": "npm run typecheck --prefix api",
-    "test": "npm run test --prefix api",
+    "typecheck": "npm run typecheck --prefix api && npm run typecheck --prefix admin",
+    "test": "npm run test --prefix api && npm run test --prefix admin",
     "migrate": "npm run migrate --prefix api",
     "dev": "npm run dev --prefix api",
+    "dev:admin": "npm run dev --prefix admin",
+    "build:admin": "npm ci --include=dev --prefix admin && npm exec --prefix admin -- vite build admin",
     "workshop": "node tools/workshop/serve.mjs",
     "assets": "npm run workshop"
   },

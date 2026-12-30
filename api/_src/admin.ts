@@ -34,12 +34,15 @@ export function parseRange(from: string | undefined, to: string | undefined): Ra
   return { from, to, bucket: "day" };
 }
 
-/** The last `hours` whole hours, ending at the end of the current hour (so the current hour is the last bucket). */
-export function parseHours(hours: string | undefined, now = Date.now()): Range | null {
-  if (!hours || !/^\d{1,3}$/.test(hours)) return null;
-  const n = Number(hours);
-  if (n < 1 || n > MAX_RANGE_HOURS) return null;
-  const hi = (Math.floor(now / HOUR_MS) + 1) * HOUR_MS;
+/**
+ * The last `hours` whole hours, ending at the end of the current hour (so the current hour is the last bucket).
+ * `ago` moves the window back by that many hours: hours=24&ago=24 is the 24 hours before the last 24.
+ */
+export function parseHours(hours: string | undefined, ago = "0", now = Date.now()): Range | null {
+  if (!hours || !/^\d{1,3}$/.test(hours) || !/^\d{1,3}$/.test(ago)) return null;
+  const n = Number(hours), back = Number(ago);
+  if (n < 1 || n > MAX_RANGE_HOURS || back > MAX_RANGE_HOURS) return null;
+  const hi = (Math.floor(now / HOUR_MS) + 1 - back) * HOUR_MS;
   return { from: new Date(hi - n * HOUR_MS).toISOString(), to: new Date(hi).toISOString(), bucket: "hour" };
 }
 

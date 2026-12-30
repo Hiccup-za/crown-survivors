@@ -1,4 +1,4 @@
-# API typecheck, unit and integration tests against a throwaway Postgres.
+# API typecheck, unit and integration tests against a throwaway Postgres, and the admin's checks and build.
 # Runs on every pull request and on demand.
 name: Tests
 
@@ -6,7 +6,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-# Read-only token; the job uses no secrets.
+# Read-only token; the jobs use no secrets.
 permissions:
   contents: read
 
@@ -44,3 +44,23 @@ jobs:
       - run: npm run typecheck
       - run: npm run migrate
       - run: npm test
+
+  admin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            api/package-lock.json
+            admin/package-lock.json
+      # The admin borrows the API's response types, so its typecheck needs the API's packages.
+      - run: npm ci --prefix api
+      - run: npm ci --prefix admin
+      - run: npm run typecheck --prefix admin
+      - run: npm test --prefix admin
+      # The same command the deploy runs.
+      - run: npm run build:admin

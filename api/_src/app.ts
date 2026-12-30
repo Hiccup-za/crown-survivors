@@ -190,7 +190,7 @@ app.put("/api/save", async (c) => {
   return c.json(res);
 });
 
-// ---- Admin dashboard (public/admin.html). Only ADMIN_EMAILS, signed in by magic link. ----
+// ---- Admin dashboard (admin/). Only ADMIN_EMAILS, signed in by magic link. ----
 
 app.use("/api/admin/*", async (c, next) => {
   const user = c.get("user");
@@ -200,9 +200,9 @@ app.use("/api/admin/*", async (c, next) => {
   await next();
 });
 
-const RANGE_ERROR = `give hours=1..${MAX_RANGE_HOURS}, or from/to as YYYY-MM-DD with to after from, at most ${MAX_RANGE_DAYS} days`;
-/** ?hours=N is the last N hours; otherwise ?from=&to= whole days. */
-const queryRange = (c: Context) => (c.req.query("hours") !== undefined ? parseHours(c.req.query("hours")) : parseRange(c.req.query("from"), c.req.query("to")));
+const RANGE_ERROR = `give hours=1..${MAX_RANGE_HOURS} with ago=0..${MAX_RANGE_HOURS}, or from/to as YYYY-MM-DD with to after from, at most ${MAX_RANGE_DAYS} days`;
+/** ?hours=N is the last N hours, moved back by ?ago=N hours; otherwise ?from=&to= whole days. */
+const queryRange = (c: Context) => (c.req.query("hours") !== undefined ? parseHours(c.req.query("hours"), c.req.query("ago")) : parseRange(c.req.query("from"), c.req.query("to")));
 
 app.get("/api/admin/stats", async (c) => {
   const range = queryRange(c);
