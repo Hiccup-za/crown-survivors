@@ -1,6 +1,7 @@
 import { type Context, Hono } from "hono";
 import { cors } from "hono/cors";
 import { auth, type Session } from "./auth.js";
+import { betaApi, betaPage } from "./beta.js";
 import { ALLOWED_ORIGINS, isAllowedReturnUrl, PUBLIC_URL } from "./origins.js";
 import { BOARDS, type Board, getLeaderboard, getMyRank, insertScore, validateScore, RATE_LIMIT_SECONDS } from "./scores.js";
 import { ipHash, recordTelemetry, TELEMETRY_MAX_BYTES, validateTelemetry } from "./telemetry.js";
@@ -37,6 +38,9 @@ app.use(
 // Users must not edit name/handle/avatar themselves; they always come from X.
 app.all("/api/auth/update-user", (c) => c.json({ error: "not allowed" }, 403));
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+// Passcode-gated beta page (docs/beta.md).
+app.route("/beta", betaPage);
 
 // Resolve the session (cookie or Bearer token) for everything else.
 app.use("*", async (c, next) => {
@@ -296,6 +300,8 @@ app.get("/api/events/:id/me/rank", async (c) => {
   c.header("Cache-Control", "private, no-store");
   return c.json({ event: ev.id, board, total, rank: row?.rank ?? null, row });
 });
+
+app.route("/api/beta", betaApi);
 
 app.onError((err, c) => {
   console.error(err);

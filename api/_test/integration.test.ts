@@ -51,7 +51,7 @@ describe("integration", { skip: !DB && "DATABASE_URL is not set" }, () => {
     emails = [];
     resendStatus = 200;
     await pool.query(`TRUNCATE "user", verification, telemetry_runs, telemetry_sessions, player_snapshots,
-      telemetry_limits, telemetry_ip_installs, player_saves, player_save_devices, save_limits CASCADE`);
+      telemetry_limits, telemetry_ip_installs, player_saves, player_save_devices, save_limits, beta_scores CASCADE`);
   });
 
   const requestLink = (email: string, callbackURL = "/admin") =>
@@ -491,6 +491,62 @@ describe("integration", { skip: !DB && "DATABASE_URL is not set" }, () => {
         (await board("survival")).map((r) => [r.rank, r.handle, r.time_s, r.hero]),
         [[1, "playerone", 1500, "king-cube"], [2, "third", 900, "king-cube"], [3, "second", 600, "king-cube"]],
       );
+    });
+  });
+
+  describe("passcode-gated beta", () => {
+    const CODE = "TEST-PASSCODE";
+    beforeEach(() => void (process.env.BETA_PASSCODE = CODE));
+    after(() => void delete process.env.BETA_PASSCODE);
+
+    const isGame = (html: string) => html.includes('<canvas id="c">');
+    const enter = (passcode: string, headers: Record<string, string> = {}) =>
+      app.request(`${BASE}/beta`, { method: "POST", headers, body: new URLSearchParams({ passcode }) });
+
+    test("only the right passcode opens the game, and changing it locks everyone out", async () => {
+      const gate = await app.request(`${BASE}/beta`);
+      assert.equal(gate.status, 401);
+      assert.equal(isGame(await gate.text()), false);
+
+      const wrong = await enter("nope");
+      assert.equal(wrong.status, 401);
+      assert.equal(wrong.headers.get("set-cookie"), null);
+
+      const right = await enter(CODE);
+      assert.equal(right.status, 303);
+      const Cookie = cookieFrom(right);
+      const page = await app.request(`${BASE}/beta`, { headers: { Cookie } });
+      assert.equal(page.status, 200);
+      assert.match(page.headers.get("cache-control")!, /no-store/);
+      assert.equal(isGame(await page.text()), true);
+
+      process.env.BETA_PASSCODE = "ANOTHER";
+      assert.equal((await app.request(`${BASE}/beta`, { headers: { Cookie } })).status, 401);
+      delete process.env.BETA_PASSCODE;
+      assert.equal((await app.request(`${BASE}/beta`, { headers: { Cookie } })).status, 404);
+      assert.equal((await enter("")).status, 404);
+    });
+
+    test("tries are limited per IP, even with the right passcode", async () => {
+      const ip = { "x-forwarded-for": "203.0.113.9" };
+      for (let i = 0; i < 10; i++) assert.equal((await enter("nope", ip)).status, 401);
+      assert.equal((await enter(CODE, ip)).status, 429);
+      assert.equal((await enter(CODE, { "x-forwarded-for": "203.0.113.10" })).status, 303);
+    });
+
+    test("a beta run needs the passcode and never reaches the live boards", async () => {
+      await pool.query(`INSERT INTO "user" (id, name, email) VALUES ('b1', 'Beta', 'b1@example.com')`);
+      await pool.query(`INSERT INTO session (id, "expiresAt", token, "userId") VALUES ('bs1', now() + interval '1 day', 'beta-tok', 'b1')`);
+      const run = { hero: "king-cube", curse: 0, won: false, time_s: 5000, kills: 900, bosses: 5, mode: "endless", period: null, score: 15800, metadata: {} };
+      const post = (headers: Record<string, string>) =>
+        app.request(`${BASE}/api/beta/scores`, { method: "POST", headers: { Authorization: "Bearer beta-tok", "Content-Type": "application/json", ...headers }, body: JSON.stringify(run) });
+      assert.equal((await post({})).status, 403);
+
+      const Cookie = cookieFrom(await enter(CODE));
+      assert.equal((await post({ Cookie })).status, 201);
+      const board = await app.request(`${BASE}/api/beta/leaderboard?mode=endless&sort=time`, { headers: { Cookie } });
+      assert.equal(((await board.json()) as { rows: { time_s: number }[] }).rows[0].time_s, 5000);
+      assert.equal(await count(`SELECT count(*) AS n FROM scores`), 0);
     });
   });
 });

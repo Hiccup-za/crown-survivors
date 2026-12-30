@@ -26,6 +26,7 @@ Set these in the Vercel project (Production and Preview as needed). Do **not** c
 | `EXTRA_ORIGINS` | Optional comma-separated extra CORS / trusted origins |
 | `ADMIN_EMAILS` | Comma-separated emails that can sign in to the `/admin` stats dashboard by magic link |
 | `RESEND_API_KEY` | [Resend](https://resend.com) API key, used to email the `/admin` magic link |
+| `BETA_PASSCODE` | Passcode for the [beta](beta.md). Never commit it: the repository is public. Unset = beta closed. |
 | `EMAIL_FROM` | Optional sender; defaults to `Crown Survivors <onboarding@resend.dev>` |
 
 Default allowed origins: `https://crown-survivors.vercel.app`, `http://localhost:8799`, `http://127.0.0.1:8799`, `http://localhost:3000`.
@@ -128,6 +129,8 @@ Build command (optional): `npm run typecheck`. Output: static files from `public
 | POST | `/api/events/:id/scores` | Submit an event run (authenticated; only while the event is open, plus 2 h grace) |
 | GET | `/api/events/:id/leaderboard?board=crowns\|fastest\|kills` | Event leaderboard (stays readable after the event as its archive) |
 | GET | `/api/events/:id/me/rank?board=…` | Your rank on an event board (authenticated) |
+| GET, POST | `/beta` | Passcode page, then the beta game ([beta.md](beta.md)). `/?beta` redirects here |
+| * | `/api/beta/*` | Beta leaderboard; needs the beta cookie |
 | GET | `/api/health` | Health check JSON |
 
 ## Seasonal events

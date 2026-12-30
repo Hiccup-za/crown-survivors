@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.0] - 2026-12-30
+
+### Added
+- A passcode-gated beta at `/?beta` with the roadmap release: new weapons, passives, enemies and mythic fusions, Endless mode, daily, weekly and monthly challenges, a tabbed shop, a stats panel and a new title screen.
+- The beta starts from a copy of the player's save, then keeps its own progress and its own leaderboard. The live game, its saves and its boards are unchanged.
+
 ## [0.8.0] - 2026-10-31
 
 ### Added
