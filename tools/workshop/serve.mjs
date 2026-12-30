@@ -1,5 +1,5 @@
 // Crown Survivors Workshop dev server: the Workshop UI, the live game source, the game itself at /play (Databuddy stripped)
-// and the F8 bug report store in dev/reports/. Local only (bound to 127.0.0.1), never deployed.
+// the beta at /beta (no passcode, no server) and the F8 bug report store in dev/reports/. Local only (bound to 127.0.0.1), never deployed.
 // Usage: npm run workshop  (PORT=8790 by default)
 import { createServer } from 'node:http';
 import { readFile, writeFile, mkdir, readdir, stat } from 'node:fs/promises';
@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
 const here = dirname(fileURLToPath(import.meta.url)), root = join(here, '../..');
-const GAME = join(root, 'public/index.html'), REPORTS = join(root, 'dev/reports');
+const GAME = join(root, 'public/index.html'), BETA = join(root, 'beta/index.html'), REPORTS = join(root, 'dev/reports');
 const PORT = Number(process.env.PORT) || 8790;
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 const ID = /^[\w-]{1,120}$/;
@@ -127,6 +127,7 @@ createServer(async (req, res) => {
       return res.end(m === 'HEAD' ? undefined : await readFile(file));
     }
     if (path === '/play' && m === 'GET') return send(res, 200, await play(), 'text/html; charset=utf-8');
+    if (path === '/beta' && m === 'GET') return send(res, 200, (await readFile(BETA, 'utf8')).replace('__BETA_VERSION__', 'workshop'), 'text/html; charset=utf-8');
     if (path === '/__dev/reports') {
       if (m === 'GET') return json(res, 200, await listReports());
       if (m === 'POST') return json(res, 201, await saveReport(await body(req)));
@@ -141,4 +142,4 @@ createServer(async (req, res) => {
   } catch (e) {
     send(res, e.code === 'ENOENT' ? 404 : typeof e.code === 'number' ? e.code : e instanceof SyntaxError ? 400 : 500, String(e.message || e));
   }
-}).listen(PORT, '127.0.0.1', () => console.log(`Crown Survivors Workshop: http://localhost:${PORT}  (game: http://localhost:${PORT}/play)`));
+}).listen(PORT, '127.0.0.1', () => console.log(`Crown Survivors Workshop: http://localhost:${PORT}  (game: http://localhost:${PORT}/play, beta: http://localhost:${PORT}/beta)`));

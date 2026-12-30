@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.11.0] - 2026-12-30
+
+Beta only. The live game is unchanged.
+
+### Added
+- The beta has a new interface in navy and gold: a tab bar on phones, a side rail on desktop, and layouts for sideways phones and tablets. The key art stays as the home screen, and Play starts a run in one tap with the hero shown above it.
+- Every beta menu works with mouse, touch and keyboard: arrows or WASD to move, Enter to press, Escape to go back.
+- Level-up cards are royal banners, gold for evolutions and crimson for mythics. Five cards on a phone stack as rows. The number badges always show.
+- The stats panel lists the weapon and passive pairs you carry that can evolve or fuse, and the pause menu shows the full build.
+- A challenge reward can be claimed on the results screen, and Play Again restarts the same challenge.
+- Heroes, enemies and weapons in the beta have livelier movement, shading and hit effects.
+- The Workshop serves the beta at `/beta`.
+
+### Fixed
+- Each beta leaderboard tab shows its own ranking. Before, Fastest, Survival and Kills all showed the same order.
+- The New Rank button opens the board and mode the run was posted to.
+- The Forge says what it does: 1% more damage per level.
+
 ## [0.10.0] - 2026-12-30
 
 ### Added

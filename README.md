@@ -30,5 +30,7 @@ cd api && npx vercel dev       # game + API on one origin (usually http://localh
 - [Halloween event](docs/halloween-event.md): Harvest Moon build notes and balance tables
 - [Sprite kit](docs/sprite-kit.md): enemy art rules
 - [Telemetry](docs/telemetry.md)
-- [UI spacing](docs/ui-spacing.md)
+- [UI spacing](docs/ui-spacing.md): the live game's menus
+- [UI kit](docs/ui-kit.md): the beta's menus, theme, parts and input
+- [Font licences](docs/fonts-license.md): the beta's two fonts
 - [Remaining tasks](docs/remaining-tasks.md)

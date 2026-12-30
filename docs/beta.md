@@ -21,6 +21,14 @@ This keeps players out, not readers: the repository is public, so the beta's sou
 | Event boards | Read only. |
 | Analytics | Own tables (migration 007) and its own view in `/admin`. Live stats never include beta play. No Databuddy. |
 
+## Look and layout
+
+The beta has its own interface, described in [ui-kit.md](ui-kit.md). The live game keeps the layout in [ui-spacing.md](ui-spacing.md) until the beta is released.
+
+- **Try it locally:** `npm run workshop`, then open http://localhost:8790/beta. No passcode, and nothing is posted.
+- **Check a change:** `node tools/verify-all.mjs` opens every screen at phone, tablet and desktop sizes and fails on overlaps or page errors. It needs Playwright, and saves its pictures in `ART` (default `/opt/cursor/artifacts`).
+- **Leaderboard tabs:** one per way the server ranks a mode. Score, Survival and Kills everywhere, plus Fastest for Classic, the only mode with an end.
+
 ## Analytics
 
 Every beta player is recorded, signed in or not, through `POST /api/beta/t` (`api/_src/beta-telemetry.ts`). It works like the live game's
