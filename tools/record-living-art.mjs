@@ -8,7 +8,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "beta");
 const art = "/opt/cursor/artifacts";
 const port = 8771;
 const base = `http://127.0.0.1:${port}/index.html`;

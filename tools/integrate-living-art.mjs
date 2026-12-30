@@ -1,5 +1,5 @@
 /**
- * Splice living-art-patch.js into public/index.html and drop superseded title code.
+ * Splice living-art-patch.js into beta/index.html and drop superseded title code.
  */
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const idxPath = join(root, "public", "index.html");
+const idxPath = join(root, "beta", "index.html");
 const patchPath =
   process.env.LA_PATCH ||
   "/home/ubuntu/.cursor/projects/agent-repos-crown-survivors/uploads/living-art-patch_dcea.js";

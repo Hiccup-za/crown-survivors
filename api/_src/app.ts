@@ -1,19 +1,9 @@
 import { type Context, Hono } from "hono";
 import { cors } from "hono/cors";
 import { auth, type Session } from "./auth.js";
+import { betaApi, betaPage } from "./beta.js";
 import { ALLOWED_ORIGINS, isAllowedReturnUrl, PUBLIC_URL } from "./origins.js";
-import {
-  BOARDS,
-  type Board,
-  type LbSort,
-  getLeaderboard,
-  getLeaderboardByMode,
-  getMyRank,
-  insertScore,
-  validateScore,
-  RATE_LIMIT_SECONDS,
-} from "./scores.js";
-import { pool } from "./db.js";
+import { BOARDS, type Board, getLeaderboard, getMyRank, insertScore, validateScore, RATE_LIMIT_SECONDS } from "./scores.js";
 import { ipHash, recordTelemetry, TELEMETRY_MAX_BYTES, validateTelemetry } from "./telemetry.js";
 import { getAdminStats, isAdmin, MAX_RANGE_DAYS, MAX_RANGE_HOURS, parseHours, parseRange } from "./admin.js";
 import { getProfile, isInstallId, isUserId, listPlayers } from "./players.js";
@@ -48,6 +38,9 @@ app.use(
 // Users must not edit name/handle/avatar themselves; they always come from X.
 app.all("/api/auth/update-user", (c) => c.json({ error: "not allowed" }, 403));
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
+
+// Passcode-gated beta page (docs/beta.md).
+app.route("/beta", betaPage);
 
 // Resolve the session (cookie or Bearer token) for everything else.
 app.use("*", async (c, next) => {
@@ -124,29 +117,10 @@ app.post("/api/scores", async (c) => {
 });
 
 app.get("/api/leaderboard", async (c) => {
-  const raw = Number(c.req.query("limit") ?? 50);
-  const limit = Number.isFinite(raw) ? Math.min(Math.max(Math.trunc(raw), 1), 100) : 50;
-  const modeQ = c.req.query("mode");
-  if (modeQ) {
-    const mode = modeQ;
-    if (!["classic", "endless", "daily", "weekly", "monthly", "challenge"].includes(mode)) {
-      return c.json({ error: "mode invalid" }, 400);
-    }
-    const sortRaw = c.req.query("sort") ?? "score";
-    const sort: LbSort = sortRaw === "time" || sortRaw === "kills" ? sortRaw : "score";
-    const period = c.req.query("period") ?? null;
-    const handle = c.req.query("handle")?.trim();
-    let userId: string | undefined;
-    if (handle) {
-      const u = await pool.query<{ id: string }>(`SELECT id FROM "user" WHERE lower(handle) = lower($1) LIMIT 1`, [handle]);
-      userId = u.rows[0]?.id;
-    }
-    const { rows, myRank } = await getLeaderboardByMode({ mode, period, sort, limit }, userId);
-    c.header("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60");
-    return c.json({ mode, period, sort, rows, myRank: userId ? myRank : undefined });
-  }
   const board = parseBoard(c.req.query("board") ?? "fastest");
   if (!board) return c.json({ error: "board must be fastest|survival|kills" }, 400);
+  const raw = Number(c.req.query("limit") ?? 50);
+  const limit = Number.isFinite(raw) ? Math.min(Math.max(Math.trunc(raw), 1), 100) : 50;
   const rows = await getLeaderboard(board, limit);
   c.header("Cache-Control", "public, s-maxage=15, stale-while-revalidate=60");
   return c.json({ board, rows });
@@ -326,6 +300,8 @@ app.get("/api/events/:id/me/rank", async (c) => {
   c.header("Cache-Control", "private, no-store");
   return c.json({ event: ev.id, board, total, rank: row?.rank ?? null, row });
 });
+
+app.route("/api/beta", betaApi);
 
 app.onError((err, c) => {
   console.error(err);

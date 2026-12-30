@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
+const root = join(dirname(fileURLToPath(import.meta.url)), "..", "beta");
 const port = 8765;
 const base = `http://127.0.0.1:${port}/index.html`;
 const ART = "/opt/cursor/artifacts";
@@ -53,7 +53,7 @@ const oldSave = {
 };
 await page.goto(`${base}?debug=1`);
 await page.evaluate((save) => {
-  localStorage.setItem("crownsurv_classic_v1", JSON.stringify(save));
+  localStorage.setItem("crownsurv_beta_v1", JSON.stringify(save));
   location.reload();
 }, oldSave);
 await page.waitForTimeout(1200);
@@ -164,9 +164,9 @@ assert.equal(lv6Card, "Royal Barrage");
 
 // Insight rank 2 → 5 cards, no overlap with reroll
 await page.evaluate(() => {
-  const raw = JSON.parse(localStorage.getItem("crownsurv_classic_v1") || "{}");
+  const raw = JSON.parse(localStorage.getItem("crownsurv_beta_v1") || "{}");
   raw.meta = Object.assign({ might: 0, hp: 0, speed: 0, magnet: 0, greed: 0, revive: 0, reroll: 0, choice: 0, armor: 0 }, raw.meta, { choice: 2 });
-  localStorage.setItem("crownsurv_classic_v1", JSON.stringify(raw));
+  localStorage.setItem("crownsurv_beta_v1", JSON.stringify(raw));
 });
 await page.reload({ waitUntil: "domcontentloaded" });
 await page.waitForTimeout(800);
