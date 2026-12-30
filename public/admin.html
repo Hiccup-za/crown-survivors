@@ -13,7 +13,7 @@
   --page:#f9f9f7;--surface:#fcfcfb;--surface-2:#f0efec;
   --ink:#0b0b0b;--ink-2:#52514e;--muted:#898781;
   --grid:#e1e0d9;--axis:#c3c2b7;--ring:rgba(11,11,11,.10);
-  --classic:#2a78d6;--halloween:#eb6834;
+  --classic:#2a78d6;--halloween:#eb6834;--endless:#1baf7a;--challenge:#eda100;
   --accent:#eb6834;--good:#006300;--critical:#d03b3b;
   --tip-bg:#0b0b0b;--tip-ink:#f0efec;
 }
@@ -23,7 +23,7 @@
     --page:#0d0d0d;--surface:#1a1a19;--surface-2:#262624;
     --ink:#f0efec;--ink-2:#c3c2b7;--muted:#898781;
     --grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);
-    --classic:#3987e5;--halloween:#d95926;
+    --classic:#3987e5;--halloween:#d95926;--endless:#00a888;--challenge:#d28e05;
     --accent:#d95926;--good:#0ca30c;
     --tip-bg:#f0efec;--tip-ink:#0b0b0b;
   }
@@ -33,7 +33,7 @@
   --page:#0d0d0d;--surface:#1a1a19;--surface-2:#262624;
   --ink:#f0efec;--ink-2:#c3c2b7;--muted:#898781;
   --grid:#2c2c2a;--axis:#383835;--ring:rgba(255,255,255,.10);
-  --classic:#3987e5;--halloween:#d95926;
+  --classic:#3987e5;--halloween:#d95926;--endless:#00a888;--challenge:#d28e05;
   --accent:#d95926;--good:#0ca30c;
   --tip-bg:#f0efec;--tip-ink:#0b0b0b;
 }
@@ -119,6 +119,10 @@ th{font-weight:600;color:var(--ink-2)}
 .gate input{border:1px solid var(--ring);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;padding:6px 10px;border-radius:8px;min-width:220px}
 .gate .msg{margin:14px 0 0;font-size:13px}
 code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+/* beta view */
+.ver{border:1px solid var(--ring);background:var(--surface);color:var(--ink);font:inherit;font-size:13px;padding:6px 10px;border-radius:8px}
+.txt th:nth-child(-n+5),.txt td:nth-child(-n+5),.txt th:last-child{text-align:left}
+.txt td.wrap-cell{white-space:normal;text-align:left;min-width:260px}
 /* players and profiles */
 a{color:inherit}
 .muted{color:var(--muted)}
@@ -180,7 +184,7 @@ tr.link a{text-decoration:none}
   th,td{padding:5px 6px}
 }
 /* finger-sized controls on touch screens */
-@media (pointer:coarse){.seg button,.btn,.pbar input{min-height:40px}}
+@media (pointer:coarse){.seg button,.btn,.pbar input,.ver{min-height:40px}}
 </style>
 </head>
 <body class="signed-out">
@@ -190,7 +194,7 @@ tr.link a{text-decoration:none}
     <div class="who"><span class="env" id="env" hidden></span><span class="who" id="who"></span></div>
   </header>
   <div class="controls">
-    <div class="seg" id="tabs" role="group" aria-label="View"><button data-v="overview">Overview</button><button data-v="players">Players</button></div>
+    <div class="seg" id="tabs" role="group" aria-label="View"><button data-v="overview">Overview</button><button data-v="players">Players</button><button data-v="beta">Beta</button></div>
     <div class="seg" id="ranges" role="group" aria-label="Date range"></div>
     <span class="spacer"></span>
     <span class="stamp" id="stamp"></span>
@@ -209,12 +213,21 @@ const RANGES=[{k:'event',n:EVENT.name},{k:'24h',n:'24 hours'},{k:'48h',n:'48 hou
 // shop upgrades in game order, with max level (META in index.html)
 const META=[['might','Might',10],['hp','Vitality',10],['armor','Plating',3],['speed','Swiftness',5],['magnet','Attraction',5],['greed','Greed',5],['reroll','Reroll',3],['choice','Insight',1],['revive','Revive',1]];
 const CAUSE={horde:'Horde',boss:'Ritual boss',gourd:'Night Gourd',other:'Other'};
+// beta names and max levels: META, WP, PS, MYTHIC, BOSS and ENAME in beta/index.html. A key missing here shows as its id
+const B_META=[['might','Might',20],['hp','Vitality',20],['armor','Plating',6],['speed','Swiftness',10],['magnet','Attraction',10],['greed','Greed',10],['reroll','Reroll',5],['choice','Insight',2],['revive','Revive',2],['slotW','Royal Armory',4],['slotP','Royal Satchel',4]];
+const B_MODES=[['classic','Classic'],['endless','Endless'],['daily','Daily challenge'],['weekly','Weekly challenge'],['monthly','Monthly challenge'],['halloween','Harvest Moon']];
+const B_ITEMS={w:{bolt:'Scepter Bolt',orb:'Orbit Coins',rain:'Gold Rain',aura:'Royal Aura',boom:'Crown Boomerang',zap:'Thunder Block',pumpkin:'Magic Pumpkin',lance:'Royal Lance',frost:'Frost Scepter',chalice:'Cursed Chalice',dagger:'Jester Knives'},
+  ps:{might:'Might',tome:'Tome',magnet:'Magnet',area:'Area',armor:'Armor',boots:'Boots',luck:'Luck',heart:'Heart',bloom:'Gourd Bloom',haste:'Quicksilver',thorns:'Iron Mantle',vamp:'Sanguine Fang',pierce:'Keen Edge'},
+  evo:{bolt:'Royal Barrage',orb:'Royal Halo',rain:'Midas Torrent',aura:'Throne Aura',boom:'Crown Storm',zap:'Stormcaller',pumpkin:'Night Harvest',lance:'Sovereign Halberd',frost:'Glacial Crown',chalice:'Blood Grail',dagger:'Phantom Volley'},
+  mythic:{tempest:'Imperial Tempest',deluge:'Sovereign Treasury',wrath:'Eternal Monarchy',hoarfrost:'Permafrost Sovereign',crimson:'Crimson Masquerade'}};
+const B_KINDS=[['w','Weapons'],['ps','Passives'],['evo','Evolutions'],['mythic','Mythics']];
+const B_CAUSE={boss0:'Blob King',boss1:'Bat Queen',boss2:'Lava King',boss3:'Thorn Mother',boss4:'Storm Sovereign',shot:'Projectile',slam:'Slam attack',blob:'Mud Blob',bat:'Night Bat',skel:'Bone Soldier',ghost:'Pale Ghost',imp:'Fire Imp',vine:'Thorn Vine',frog:'Bog Frog',wisp:'Cloud Wisp',harpy:'Sky Harpy',charger:'Court Charger',spitter:'Venom Spitter',shield:'Shield Knight',splitter:'Crystal Splitter',pip:'Pip',...CAUSE};
 const SEQ=['#cde2fb','#b7d3f6','#9ec5f4','#86b6ef','#6da7ec','#5598e7','#3987e5','#2a78d6','#256abf','#1c5cab','#184f95','#104281','#0d366b'];
 const ORD=['#1c5cab','#256abf','#2a78d6','#5598e7','#86b6ef']; // ordinal ramp for the funnel (steps 550 -> 250)
 
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const qs=new URLSearchParams(location.search);
-const st={range:store.get('cs_admin_range')||'event',data:null,view:'overview',q:'',day:'',board:'fastest',evBoard:'crowns',profile:null,dev:0};
+const st={range:store.get('cs_admin_range')||'event',bRange:store.get('cs_admin_beta_range')||'7',bVer:'',bKind:'w',beta:null,data:null,view:'overview',q:'',day:'',board:'fastest',evBoard:'crowns',profile:null,dev:0};
 
 // ===== formatting =====
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -230,6 +243,7 @@ const hourLbl=t=>new Date(t).toLocaleString('en-US',{weekday:'short',hour:'numer
 const hoursOf=k=>/^\d+h$/.test(k)?parseInt(k):0;
 function rangeDates(k){if(k==='event')return{from:EVENT.from,to:EVENT.to};const to=addDays(today(),1);return{from:addDays(to,-Number(k)),to}}
 // Query string for a range key: hour ranges roll with the clock on the API, day ranges are fixed dates.
+const curRange=()=>st.view==='beta'?st.bRange:st.range;
 const rangeQs=k=>hoursOf(k)?'hours='+hoursOf(k):(({from,to})=>'from='+from+'&to='+to)(rangeDates(k));
 
 // ===== auth: Better Auth magic link to an ADMIN_EMAILS address; the session is a first-party cookie =====
@@ -328,12 +342,12 @@ function barChart(id,rows,opt={}){const el=document.getElementById(id),W=el.clie
   el.innerHTML=s+'</svg>'}
 
 // upgrade heatmap: rows = upgrades, cols = levels, cell = share of players at that level
-function heatmap(id,p){const el=document.getElementById(id),by={};for(const u of p.upgrades)(by[u.upgrade]=by[u.upgrade]||{})[u.level]=u.n;
+function heatmap(id,p,META_=META){const el=document.getElementById(id),by={};for(const u of p.upgrades)(by[u.upgrade]=by[u.upgrade]||{})[u.level]=u.n;
   // low shares recede toward the surface: light steps on light, dark steps on dark
-  const dark=css('color-scheme')==='dark',maxL=Math.max(...META.map(x=>x[2])),lw=96,cw=Math.max(34,Math.min(64,((el.clientWidth||600)-lw)/(maxL+1))),ch=28,W=lw+cw*(maxL+1),H=META.length*ch+24;
+  const dark=css('color-scheme')==='dark',maxL=Math.max(...META_.map(x=>x[2])),lw=96,cw=Math.max(34,Math.min(64,((el.clientWidth||600)-lw)/(maxL+1))),ch=28,W=lw+cw*(maxL+1),H=META_.length*ch+24;
   let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" style="width:${W}px" role="img" aria-label="Share of players at each upgrade level">`;
   for(let l=0;l<=maxL;l++)s+=`<text class="tick" x="${lw+cw*l+cw/2}" y="14" text-anchor="middle">${l}</text>`;
-  META.forEach(([k,name,max],r)=>{const row=by[k]||{},tot=Object.values(row).reduce((a,b)=>a+b,0)||1,y=20+r*ch;
+  META_.forEach(([k,name,max],r)=>{const row=by[k]||{},tot=Object.values(row).reduce((a,b)=>a+b,0)||1,y=20+r*ch;
     s+=`<text class="lbl" x="${lw-10}" y="${y+ch/2+4}" text-anchor="end">${esc(name)}</text>`;
     for(let l=0;l<=max;l++){const n=row[l]||0,sh=n/tot,step=Math.min(SEQ.length-1,Math.round(sh*(SEQ.length-1))),ci=n?(dark?SEQ.length-1-step:step):-1,fill=ci<0?'var(--surface-2)':SEQ[ci],x=lw+cw*l;
       s+=`<rect x="${x+1}" y="${y+1}" width="${cw-2}" height="${ch-2}" rx="3" fill="${fill}" data-tip="${esc(tipRows(name+' level '+l,[['','Players',fmtN(n)],['','Share',fmtP(sh)]]))}"/>`;
@@ -416,7 +430,7 @@ function layout(d){const k=d.kpis,p=d.progression,hourly=d.range.bucket==='hour'
   return draw}
 // sp: id of a daily sparkline drawn along the bottom of the tile
 const tile=(l,v,n,sp)=>`<div class="tile"><div class="label">${esc(l)}</div><div class="value">${esc(v)}</div><div class="note">${esc(n||'')}</div>${sp?`<div class="tspark" id="${sp}"></div>`:''}</div>`;
-const card=(id,t,sub,leg,cls)=>`<section class="card ${cls||''}"><div class="ch"><div><h2>${esc(t)}</h2><div class="sub">${esc(sub)}</div></div><span id="${id}-t"></span></div>${leg?legend(leg):''}<div class="chart${id==='c-upg'?' scroll':''}" id="${id}"></div></section>`;
+const card=(id,t,sub,leg,cls)=>`<section class="card ${cls||''}"><div class="ch"><div><h2>${esc(t)}</h2><div class="sub">${esc(sub)}</div></div><span id="${id}-t"></span></div>${leg?legend(leg):''}<div class="chart${id.endsWith('-upg')?' scroll':''}" id="${id}"></div></section>`;
 const put=(id,html)=>{document.getElementById(id).innerHTML=html};
 const addTable=(id,cols,rows)=>{const el=document.getElementById(id+'-t');el.innerHTML=tableBtn(el.closest('.card').querySelector('h2').textContent,cols,rows)};
 
@@ -433,9 +447,76 @@ function guard(r,what){
 async function loadStats(){stamp('Loading…');
   main.innerHTML='<div class="empty" style="height:240px">Loading stats…</div>';
   const r=await api('/admin/stats?'+rangeQs(st.range));
+  if(st.view!=='overview')return; // another view was opened meanwhile
   if(guard(r,'stats'))return;
   st.data=r.j;render()}
 function stamp(t){document.getElementById('stamp').textContent=t}
+
+// ===== beta: the passcode-gated beta, from its own tables (docs/beta.md); live numbers never include it =====
+const bName=(kind,k)=>(B_ITEMS[kind]||{})[k]||heroLbl(k.replace(/_/g,'-')),bMode=m=>(B_MODES.find(x=>x[0]===m)||[,m])[1],bCause=c=>B_CAUSE[c]||heroLbl(c.replace(/_/g,'-'));
+const verName=(d,v)=>{const i=d.versions.findIndex(x=>x.version===v);return i<0?'':'v'+(i+1)};
+const dayTime=t=>new Date(t).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',timeZone:TZ});
+async function loadBeta(){stamp('Loading…');main.innerHTML='<div class="empty" style="height:240px">Loading beta stats…</div>';
+  const r=await api('/admin/beta?'+rangeQs(st.bRange)+(st.bVer?'&version='+encodeURIComponent(st.bVer):''));
+  if(st.view!=='beta')return;
+  if(guard(r,'beta stats'))return;
+  st.beta=r.j;renderBeta()}
+const plainTable=(cols,rows,cls='')=>'<div class="tw '+cls+'"><table><thead><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+function itemsTable(d){const rows=d.items.filter(x=>x.kind===st.bKind);
+  return rows.length?plainTable(['Item','Runs','Picked in','Median run','Avg level'],rows.map(x=>[bName(x.kind,x.key),fmtN(x.runs),fmtP(x.runs/d.kpis.runs),fmtDur(x.median_s),x.avg_level.toFixed(1)])):empty('None picked in this range')}
+function buildText(x){const b=x.build||{},list=(k,lv)=>Object.entries(b[k]||{}).map(([n,l])=>bName(k,n)+(lv?' '+l:''));
+  return[list('mythic').join(', '),list('w',1).join(', '),list('evo').join(', '),list('ps',1).join(', ')].filter(Boolean).join(' · ')}
+function renderBeta(){const d=st.beta,k=d.kpis,hourly=d.range.bucket==='hour',per=hourly?'hour':'day',days=d.daily.map(r=>hourly?hourLbl(r.day):dayLbl(r.day));
+  const C=css('--classic'),HW=css('--halloween'),EN=css('--endless'),CH=css('--challenge'),runs=k.runs>0;
+  main.innerHTML=`
+  <div class="pbar"><label class="stamp">Beta version <select class="ver" id="b-ver"><option value="">All versions</option>${d.versions.map((v,i)=>`<option value="${esc(v.version)}"${v.version===st.bVer?' selected':''}>v${i+1} · first played ${esc(dayTime(v.first_at))} · ${fmtN(v.runs)} ${v.runs===1?'run':'runs'}</option>`).reverse().join('')}</select></label>
+    <span class="stamp">Beta players only. None of this is in the Overview or Players numbers.</span></div>
+  <div class="tiles">
+    ${tile('Players',fmtC(k.players),fmtN(k.new_players)+' new to the beta')}
+    ${tile('Sessions',fmtC(k.sessions),k.players?(k.sessions/k.players).toFixed(1)+' per player':'')}
+    ${tile('Avg session',fmtDur(k.avg_session_s),'bounces left out')}
+    ${tile('Runs',fmtC(k.runs),k.players?(k.runs/k.players).toFixed(1)+' per player':'')}
+    ${tile('Median run',fmtDur(k.median_run_s),'all modes')}
+    ${tile('Classic win rate',k.classic_runs?fmtP(k.classic_wins/k.classic_runs):'0%',fmtN(k.classic_wins)+' of '+fmtN(k.classic_runs)+' runs')}
+    ${tile('Given up',runs?fmtP(k.quits/k.runs):'0%',fmtN(k.quits)+' of '+fmtN(k.runs)+' runs')}
+    ${tile('Signed in with X',fmtP(k.signed_in_share),fmtP(k.touch_share)+' of sessions on a touch screen')}
+  </div>
+  <div class="grid" style="margin-top:16px">
+    ${card('b-players',hourly?'Hourly players':'Daily players','Distinct players per '+per+', and how many were new',[[C,'Players'],[HW,'New players']])}
+    ${card('b-runs','Runs per '+per,'Finished runs by mode',[[C,'Classic'],[HW,'Harvest Moon'],[EN,'Endless'],[CH,'Challenges']])}
+    ${card('b-min','When runs end','Deaths by minute of the run. A spike is a difficulty wall')}
+    ${card('b-cause','What ends runs','What dealt the last hit, most common first')}
+    <section class="card wide"><h2>Modes</h2><div class="sub">Averages over the runs in this range</div><div id="b-modes"></div></section>
+    <section class="card"><h2>Items</h2><div class="sub">What runs ended with. A long median can mean strong, or just picked late</div>
+      <div class="seg" id="b-kinds" role="group" aria-label="Item kind">${B_KINDS.map(([v,n])=>`<button data-k="${v}" aria-pressed="${v===st.bKind}">${esc(n)}</button>`).join('')}</div><div id="b-items"></div></section>
+    ${card('b-heroes','Heroes','Runs per hero, with wins and median run in the tooltip and table')}
+    ${card('b-upg','Shop upgrade levels','Share of beta players at each level, from their latest save. Players start with their live upgrades.',null,'wide')}
+    <section class="card wide"><h2>Latest runs</h2><div class="sub">The last ${d.recent.length} runs in this range, with their build</div><div id="b-recent"></div></section>
+  </div>`;
+  document.getElementById('b-ver').onchange=e=>{st.bVer=e.target.value;loadBeta()};
+  document.getElementById('b-kinds').onclick=e=>{const b=e.target.closest('button');if(!b)return;st.bKind=b.dataset.k;e.currentTarget.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));put('b-items',itemsTable(d))};
+  put('b-items',itemsTable(d));
+  put('b-modes',d.modes.length?plainTable(['Mode','Runs','Players','Wins','Given up','Median run','Avg kills','Avg level','Avg gold'],d.modes.map(m=>[bMode(m.mode),fmtN(m.runs),fmtN(m.players),m.mode==='classic'?fmtN(m.wins)+' ('+fmtP(m.wins/m.runs)+')':fmtN(m.wins),fmtN(m.quits),fmtDur(m.median_s),fmtN(m.avg_kills),fmtN(m.avg_level),fmtN(m.avg_gold)])):empty());
+  put('b-recent',d.recent.length?'<div class="tw txt"><table><thead><tr>'+['When','Player','Mode','Hero','Result','Time','Kills','Level','Gold','Version','Build'].map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+d.recent.map(x=>'<tr>'+[dayTime(x.created_at),x.name||x.handle||'Device '+x.install_id.slice(0,8),bMode(x.mode)+(x.curse?' · curse '+x.curse:''),heroLbl(x.hero),
+    x.result==='win'?'Win':x.result==='quit'?'Gave up':'Died: '+bCause(x.death_cause||'other'),fmtDur(x.time_s),fmtN(x.kills),fmtN(x.level),fmtN(x.gold_earned),verName(d,x.version)].map(c=>'<td>'+esc(c)+'</td>').join('')+'<td class="wrap-cell">'+esc(buildText(x))+'</td></tr>').join('')+'</tbody></table></div>':empty());
+  const causes=d.deaths.slice(0,10),rest=d.deaths.slice(10).reduce((a,x)=>a+x.n,0),deaths=d.deaths.reduce((a,x)=>a+x.n,0);if(rest)causes.push({cause:'other',n:rest});
+  const mins=d.death_minutes.map((_,i)=>i===d.death_minutes.length-1?i+'+':String(i));
+  redraw=()=>{
+    if(d.daily.some(r=>r.players))lineChart('b-players',days,[{name:'Players',color:C,values:d.daily.map(r=>r.players)},{name:'New players',color:HW,values:d.daily.map(r=>r.new_players)}]);else put('b-players',empty());
+    if(runs)columnChart('b-runs',days,[['Classic',C,'classic'],['Harvest Moon',HW,'halloween'],['Endless',EN,'endless'],['Challenges',CH,'challenge']].map(([name,color,f])=>({name,color,values:d.daily.map(r=>r[f])})),{label:'Beta runs per '+per+' by mode'});else put('b-runs',empty());
+    if(deaths){columnChart('b-min',mins,[{name:'Deaths',color:C,values:d.death_minutes}],{label:'Deaths by minute of the run',tipTitle:i=>i===mins.length-1?'After minute '+i:'Minute '+i+' to '+(i+1)});
+      barChart('b-cause',causes.map(x=>({label:bCause(x.cause),value:x.n,color:C,valueText:fmtN(x.n)+' · '+fmtP(x.n/deaths),tip:tipRows(bCause(x.cause),[[C,'Deaths',fmtN(x.n)],['','Share',fmtP(x.n/deaths)]])})),{labelW:130,valueW:90,label:'Beta deaths by cause'})}
+    else['b-min','b-cause'].forEach(id=>put(id,empty('No deaths in this range')));
+    if(d.heroes.length)barChart('b-heroes',d.heroes.map(h=>({label:heroLbl(h.hero),value:h.runs,color:C,valueText:fmtC(h.runs),tip:tipRows(heroLbl(h.hero),[[C,'Runs',fmtN(h.runs)],['','Wins',fmtN(h.wins)],['','Median run',fmtDur(h.median_s)]])})),{labelW:130,valueW:60,label:'Beta runs per hero'});else put('b-heroes',empty());
+    if(d.upgrades.length)heatmap('b-upg',d,B_META);else put('b-upg',empty())};
+  redraw();
+  addTable('b-players',[hourly?'Hour':'Day','Players','New players'],d.daily.map((r,i)=>[hourly?days[i]:r.day,fmtN(r.players),fmtN(r.new_players)]));
+  addTable('b-runs',[hourly?'Hour':'Day','Classic','Harvest Moon','Endless','Challenges'],d.daily.map((r,i)=>[hourly?days[i]:r.day,fmtN(r.classic),fmtN(r.halloween),fmtN(r.endless),fmtN(r.challenge)]));
+  addTable('b-min',['Minute','Deaths'],d.death_minutes.map((n,i)=>[mins[i],fmtN(n)]));
+  addTable('b-cause',['Cause','Deaths'],d.deaths.map(x=>[bCause(x.cause),fmtN(x.n)]));
+  addTable('b-heroes',['Hero','Runs','Wins','Median run'],d.heroes.map(h=>[heroLbl(h.hero),fmtN(h.runs),fmtN(h.wins),fmtDur(h.median_s)]));
+  addTable('b-upg',['Upgrade','Level','Players'],d.upgrades.map(u=>[(B_META.find(m=>m[0]===u.upgrade)||[,u.upgrade])[1],u.level,fmtN(u.n)]));
+  stampRange(d,st.bRange)}
 
 // ===== players: who played in the range (or on one day), plus the leaderboard; each row opens a profile =====
 const HEROES=['King Cube','Ruby Knight','Mint Mage','Shadow Rogue','Pumpkin Prince']; // CH order in index.html
@@ -564,15 +645,16 @@ function codexCard(cx){const it=Object.entries(cx.items||{}).filter(([,r])=>r.se
   return`<section class="card"><div class="ch"><div><h2>Codex</h2><div class="sub">${fmtN(it.length)} items and ${fmtN(en.length)} enemies discovered</div></div>
     ${tableBtn('Codex',['Entry','Kind','Picked / killed'],it.map(([k,r])=>[name(k),'Item',fmtN(r.taken||0)]).concat(en.map(([k,r])=>[name(k),'Enemy',fmtN(r.kills||0)])))}</div></section>`}
 
-// ===== views: #players, #player/user/<id>, #player/install/<id>, otherwise the overview =====
+// ===== views: #beta, #players, #player/user/<id>, #player/install/<id>, otherwise the overview =====
 function route(){const m=location.hash.match(/^#player\/(user|install)\/([^/]+)$/);
-  st.view=m?'profile':location.hash==='#players'?'players':'overview';redraw=null;
-  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(st.view==='overview'?'overview':'players')));
+  st.view=m?'profile':location.hash==='#players'?'players':location.hash==='#beta'?'beta':'overview';redraw=null;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(st.view==='profile'?'players':st.view)));
   rg.hidden=st.view==='profile';drawRanges();
   if(m)return loadProfile(m[1],decodeURIComponent(m[2]));
-  return st.view==='players'?loadPlayers():loadStats()}
+  return st.view==='players'?loadPlayers():st.view==='beta'?loadBeta():loadStats()}
 const load=route;
-function render(){redraw=layout(st.data);const d=st.data;stamp((d.range.bucket==='hour'?'Last '+rangeName(st.range):dayLbl(d.range.from)+' to '+dayLbl(addDays(d.range.to,-1)))+' · updated '+new Date(d.generated_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}))}
+const stampRange=(d,k)=>stamp((d.range.bucket==='hour'?'Last '+rangeName(k):dayLbl(d.range.from)+' to '+dayLbl(addDays(d.range.to,-1)))+' · updated '+new Date(d.generated_at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
+function render(){redraw=layout(st.data);stampRange(st.data,st.range)}
 async function who(){const r=await api('/me'),u=r.j&&r.j.user;const el=document.getElementById('who');
   el.innerHTML=u?`<button class="btn" id="signout">Sign out</button>`:'';if(u)document.getElementById('signout').onclick=signOut}
 
@@ -585,13 +667,13 @@ async function envBadge(){const r=await api('/health'),e=r.j&&r.j.env;if(!e)retu
 const rg=document.getElementById('ranges');
 // A single day picked on the Players view overrides the range until cleared.
 const dayOn=()=>st.view==='players'&&st.day;
-function drawRanges(){rg.innerHTML=RANGES.map(r=>`<button aria-pressed="${!dayOn()&&r.k===st.range}" data-k="${r.k}">${esc(r.n)}</button>`).join('')}
-rg.onclick=e=>{const b=e.target.closest('button');if(!b||(b.dataset.k===st.range&&!dayOn()))return;st.range=b.dataset.k;st.day='';store.set('cs_admin_range',st.range);load()};
-document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.v==='players'?'players':''};
+function drawRanges(){rg.innerHTML=RANGES.filter(r=>st.view!=='beta'||r.k!=='event').map(r=>`<button aria-pressed="${!dayOn()&&r.k===curRange()}" data-k="${r.k}">${esc(r.n)}</button>`).join('')}
+rg.onclick=e=>{const b=e.target.closest('button');if(!b||(b.dataset.k===curRange()&&!dayOn()))return;if(st.view==='beta'){st.bRange=b.dataset.k;store.set('cs_admin_beta_range',st.bRange);return load()}st.range=b.dataset.k;st.day='';store.set('cs_admin_range',st.range);load()};
+document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(b)location.hash=b.dataset.v==='overview'?'':b.dataset.v};
 addEventListener('hashchange',route);
 document.getElementById('refresh').onclick=load;
-let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(redraw&&st.data)redraw()},120)});
-matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(st.view==='overview'&&st.data)render()});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(redraw)redraw()},120)});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(st.view==='overview'&&st.data)render();if(st.view==='beta'&&st.beta)renderBeta()});
 
 load();who();envBadge();
 })();

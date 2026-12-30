@@ -19,8 +19,8 @@ const iconURL=ic.toDataURL();ati.href=iconURL;fav.href=iconURL;
 man.href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:'Crown Survivors',short_name:'Crown Surv',display:'fullscreen',orientation:'portrait',background_color:'#2a1d10',theme_color:'#3b2a1a',start_url:'.',icons:[{src:iconURL,sizes:'180x180',type:'image/png'}]}));
 // ===== save =====
 // ===== beta ===== passcode-gated build, served by /beta only (docs/beta.md). It starts from a copy of the live save and sign-in, then keeps its
-// own storage and its own boards: no cloud save, no telemetry, no analytics, so nothing done here reaches the live game
-const BETA=true,LB_API='/api/beta';
+// own storage, boards and analytics tables: no cloud save, no Databuddy, so nothing done here reaches the live game or its stats
+const BETA=true,LB_API='/api/beta',BETA_VER='__BETA_VERSION__'; // stamped by the API with a hash of this file
 const KEY='crownsurv_beta_v1',LBK='crownsurv_beta_lb';
 try{const L=localStorage;if(!L.getItem(KEY)){const s=L.getItem('crownsurv_classic_v1');if(s)L.setItem(KEY,s)}
  if(!L.getItem(LBK)){const l=JSON.parse(L.getItem('crownsurv_classic_lb')||'{}');if(l.tok)L.setItem(LBK,JSON.stringify({tok:l.tok,user:l.user}))}}catch(e){}
@@ -293,14 +293,17 @@ function killEnemy(e){e.dead=1;G.kills++;codexMarkEnemyKill(e.boss?(e.hb?'hb:'+e
   G.tele=[];if(e.bi===2){G.slotW=Math.min(8,(G.slotW||slotCapW())+2);G.slotP=Math.min(8,(G.slotP||slotCapP())+2);setTimeout(()=>{if(G&&!G.over)banner('CROWN OF THE WILDS! +2 SLOTS','#7dff6a')},2600)}const classic=runMode==='classic'&&!G.hw;if(e.bi===LASTB&&classic){setTimeout(()=>endRun(true),1800);G.won=true;G.en.forEach(o=>{if(!o.boss)o.dead=1})}
   else if(e.bi===LASTB&&runMode==='endless'){G.bossI=0;G.phase=0;bloodWash();banner('ENDLESS CYCLE!','#c9a0ff');G.p.hp=Math.min(G.p.mhp,G.p.hp+G.p.mhp*.25)}
   else{G.gems.push({x:e.x,y:e.y,v:0,k:'chest'});G.eb=[];G.phase=e.bi+1;bloodWash();banner(['THE NIGHT FALLS...','THE GROUND BURNS...','THE JUNGLE AWAKENS...','YOU ASCEND TO THE CLOUDS...'][e.bi],'#fff3c4');if(e.bi>=2){G.p.hp=Math.min(G.p.mhp,G.p.hp+G.p.mhp*.25)}}}}
-function hurtPlayer(d,src){const p=G.p;if(p.inv>0||G.god||G.won)return;if(G.hw)G.hw.hit=src;d=Math.max(1,d-SC.armor);if(src&&src.type&&SC.thorns>0&&!src.boss)d=Math.max(1,d*(1-SC.thorns));p.hp-=d;if(src&&SC.thorns>0&&!src.boss&&src.hp>0)hurtEnemy(src,d*SC.thorns*.5);p.inv=.6;G.flash=.35;shake=Math.max(shake,6);sfx.hurt();vib(30);dnum(p.x,p.y-20,d,false);if(S.gore)goreHurt(p);
+function hurtPlayer(d,src){const p=G.p;if(p.inv>0||G.god||G.won)return;G.hit=src;if(G.hw)G.hw.hit=src;d=Math.max(1,d-SC.armor);if(src&&src.type&&SC.thorns>0&&!src.boss)d=Math.max(1,d*(1-SC.thorns));p.hp-=d;if(src&&SC.thorns>0&&!src.boss&&src.hp>0)hurtEnemy(src,d*SC.thorns*.5);p.inv=.6;G.flash=.35;shake=Math.max(shake,6);sfx.hurt();vib(30);dnum(p.x,p.y-20,d,false);if(S.gore)goreHurt(p);
  if(p.hp<=0){if(G.revive>0){G.revive--;p.hp=p.mhp*.5;p.inv=2;banner('REVIVED!','#9fd3ff');G.en.forEach(e=>{if(!e.boss&&d2(e,p)<160*160)killEnemy(e)});ringFx(p.x,p.y,'#9fd3ff',160)}else{p.hp=0;endRun(false)}}}
 function endRun(win){if(G.over)return;if(G.hw)return hwEnd();const ch=G.chal,gm=ch?.gold||1;const gold=Math.round((G.gold+G.kills/30+(win?220*(1+G.curse*.5):0)+(G.bb>=3&&!win?60:0))*gm);G.over={win,gold,t:0};const rm=runMode==='endless'?'endless':runMode==='challenge'?'challenge':'classic';
  dbTrack('run_end',{result:win?'win':'death',time_s:Math.floor(G.t),kills:G.kills|0,bosses:G.bb|0,curse:G.curse|0,mode:rm});S.gold+=gold;S.kills+=G.kills;S.best=Math.max(S.best,Math.floor(G.t));
  if(rm==='endless'){S.endless.best=Math.max(S.endless.best|0,Math.floor(G.t));S.endless.bestK=Math.max(S.endless.bestK|0,G.kills|0)}
  if(rm==='challenge'&&G.chalId&&!S.challenges.claimed[G.chalId]){const ch=G.chal||chalGet(G.chalId),ok=ch&&ch.obj&&(ch.obj.kind==='time'?Math.floor(G.t)>=ch.obj.target:(G.bb|0)>=ch.obj.target);if(ok)G.over.chalClaim={id:G.chalId,reward:ch.reward|0}}
  if(win&&rm==='classic'){S.wins++;S.winsBy[S.char]=(S.winsBy[S.char]||0)+1;if(S.curse>=S.maxCurse&&S.maxCurse<5){S.maxCurse=S.curse+1;G.over.newCurse=S.maxCurse}sfx.win();vib([50,50,50,50,200])}else if(win){sfx.win();vib([50,50,50,50,200])}else{sfx.die();vib([100,50,200])}
- S.tut=true;save();tRun({mode:rm,event_id:null,hero:HERO_ID[G.char],result:win?'win':'death',gold_earned:gold,curse:G.curse|0,bosses:G.bb|0})}
+ S.tut=true;save();const pd=rm==='challenge'&&ch;
+ tRun({mode:pd?ch.period:rm,period:pd?ch.periodKey:null,event_id:null,hero:HERO_ID[G.char],result:win?'win':G.quit?'quit':'death',gold_earned:gold,curse:G.curse|0,bosses:G.bb|0,death_cause:win||G.quit?null:killedBy(G.hit)})}
+// what dealt the last hit: an enemy type, boss0..4, a projectile or a telegraphed slam
+const killedBy=s=>!s?'other':s.boss?'boss'+(s.bi|0):s.type||(s.T!=null?'slam':'shot');
 // ===== gore =====
 // Floor blood is baked into GT×GT world-unit canvases (1 canvas px = 1 world unit) so it stays all run for ~free; the tile farthest from the player is evicted past GMAX.
 const GT=256,GMAX=40;
@@ -961,7 +964,7 @@ function drawHud(){const g=G,p=g.p,t=SAT;
  if(g.paused==='set'){x.fillStyle='rgba(30,20,10,.82)';x.fillRect(0,0,W,H);settingsPanel(()=>g.paused=true)}
  else if(g.paused){x.fillStyle='rgba(30,20,10,.82)';x.fillRect(0,0,W,H);pix('PAUSED',W/2,H*.2,34,pal.gold,2);button('⚙',W-48*U,t+52*U,38*U,32*U,()=>g.paused='set','#8b5a2b',14);drawStatsPanel(W/2,H*.3);
   let y=H*.34;txt('Build:',W/2,y,14,pal.paper,'center',false);y+=20*U;for(const k in g.w){txt((g.evo[k]?WP[k].e+' ★':WP[k].n+' Lv'+g.w[k]),W/2,y,12,pal.gold,'center',false);y+=17*U}for(const k in g.ps){txt(PS[k].n+' Lv'+g.ps[k],W/2,y,12,pal.paper,'center',false);y+=17*U}{let j=0;for(const k in (g.inf||{})){txt('∞ '+INF[k].n+' x'+g.inf[k],j%2?W*.73:W*.27,y,11,'#ffd23f','center',false);if(j%2)y+=14*U;j++}}
-  bPri('RESUME',H*.68,()=>g.paused=false,'#5fae7a');bRow(H*.68+(UI.pri[1]+UI.gap)*U,['GIVE UP',()=>{g.paused=false;if(g.hw)g.hw.quit=1;endRun(false)},'#8b5a2b'])}
+  bPri('RESUME',H*.68,()=>g.paused=false,'#5fae7a');bRow(H*.68+(UI.pri[1]+UI.gap)*U,['GIVE UP',()=>{g.paused=false;g.quit=1;if(g.hw)g.hw.quit=1;endRun(false)},'#8b5a2b'])}
  if(g.statsOpen&&!g.paused&&!g.choice){x.fillStyle='rgba(30,20,10,.45)';x.fillRect(0,0,W,H);drawStatsPanel(W/2,Math.max(176*U,H*.2))}
  if(g.choice)drawChoice();if(g.over)drawOver()}
 const statLines=()=>{if(!G)return{lines:[],syn:[]};SC=SC||st();const out=[['Damage ×',SC.dmg.toFixed(2)],['Cooldown ×',SC.cd.toFixed(2)],['Area ×',SC.area.toFixed(2)],['Armor',SC.armor],['Crit',(SC.crit*100).toFixed(0)+'%'],['Pierce',SC.pierce],['Thorns',(SC.thorns*100).toFixed(0)+'%']];const syn=[];for(const k in G.w){const ev=WP[k].ev;if(G.ps[ev])syn.push(WP[k].e+' ↔ '+PS[ev].n)}const mk=mythicKey();if(mk&&!G.mythic[mk])syn.push('Fuse: '+MYTHIC[mk].n);return{lines:out,syn}};
@@ -1369,15 +1372,15 @@ cv.addEventListener('wheel',e=>{if(scene==='lb'){lb.scroll+=e.deltaY/lbT.k;e.pre
 if(LB_API){const m=location.hash.match(/lb_token=([^&]+)/),er=/lb_error=/.test(location.hash);if(m||er){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
  if(m){LBS.tok=decodeURIComponent(m[1]);lbSave()}else if(er){LBS.pend=null;lbSave();toast={t:'Sign-in cancelled',l:1.8};try{sessionStorage.removeItem('cs_sx')}catch(e){}}
  if(LBS.tok)lbRefreshMe().then(async()=>{if(lbIn()){sySync();setTimeout(evFlush,LBS.pend?31000:0)}try{if(lbIn()&&sessionStorage.getItem('cs_sx')){sessionStorage.removeItem('cs_sx');dbTrack('signin_x',{})}}catch(e){}if(!lbIn()||!LBS.pend)return;const p=LBS.pend;LBS.pend=null;lbSave();const res=await lbSubmit(p,p.board);if(res)lbShowRank(res);else openLB('title',p.board,p.ev)})}
-// ===== telemetry ===== first-party progression + runs to our own API (docs/telemetry.md). Random install id, no PII; the Databuddy events above are separate
+// ===== telemetry ===== first-party progression + runs to our own API (docs/telemetry.md). Random install id, no PII. The beta posts to /api/beta/t and its own tables (docs/beta.md)
 const TK='crownsurv_tid',tUuid=()=>{try{return crypto.randomUUID()}catch(e){const b=crypto.getRandomValues(new Uint8Array(16));b[6]=b[6]&15|64;b[8]=b[8]&63|128;const h=[...b].map(v=>v.toString(16).padStart(2,'0')).join('');return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20)}};
 let TID;try{TID=localStorage.getItem(TK);if(!TID){TID=tUuid();localStorage.setItem(TK,TID)}}catch(e){TID=tUuid()}
 const TSID=tUuid(),TTOUCH=typeof matchMedia!=='undefined'&&matchMedia('(pointer:coarse)').matches;let tLast='';
 const tSnap=()=>({gold:Math.max(0,Math.round(S.gold)),pumpkin_crowns:S.pumpkinCrowns|0,runs:S.runs|0,wins:S.wins|0,kills:Math.max(0,Math.round(S.kills)),best_s:S.best|0,max_curse:S.maxCurse|0,meta:S.meta,chars:S.chars,wins_by:S.winsBy,pumpkin_by:S.pumpkinBy,codex:S.codex,roadmap:roadmapCloud()});
 // one POST = session ping + latest save (+ the finished run). Snapshot-only pings are skipped when nothing changed
-function tSend(run){if(BETA||!LB_API||NOSAVE)return;const snap=tSnap(),k=JSON.stringify(snap);if(!run&&k===tLast)return;tLast=k;const h={'Content-Type':'application/json'};if(LBS.tok)h.Authorization='Bearer '+LBS.tok;
- try{fetch(LB_API+'/t',{method:'POST',headers:h,credentials:'include',keepalive:true,body:JSON.stringify({v:1,install_id:TID,session_id:TSID,touch:TTOUCH,snap,run:run||null})}).catch(()=>{})}catch(e){}}
-function tRun(r){const g=G;tSend(Object.assign({time_s:Math.floor(g.t),kills:g.kills|0,level:g.lvl|0||1,build:{w:g.w,ps:g.ps,evo:g.evo,inf:g.inf||{}}},r))}
+function tSend(run){if(!LB_API||NOSAVE)return;const snap=tSnap(),k=JSON.stringify(snap);if(!run&&k===tLast)return;tLast=k;const h={'Content-Type':'application/json'};if(LBS.tok)h.Authorization='Bearer '+LBS.tok;
+ try{fetch(LB_API+'/t',{method:'POST',headers:h,credentials:'include',keepalive:true,body:JSON.stringify({v:1,ver:BETA_VER,install_id:TID,session_id:TSID,touch:TTOUCH,snap,run:run||null})}).catch(()=>{})}catch(e){}}
+function tRun(r){const g=G;tSend(Object.assign({time_s:Math.floor(g.t),kills:g.kills|0,level:g.lvl|0||1,build:{w:g.w,ps:g.ps,evo:g.evo,mythic:g.mythic,inf:g.inf||{}},loadout:{meta:S.meta,bless:g.runBless||{},mastery:S.forge.mastery|0}},r))}
 tSend();addEventListener('visibilitychange',()=>{if(document.hidden)tSend()});
 // ===== cloud save ===== signed-in players keep one save per X account (docs/remaining-tasks.md). Each push is merged
 // three-way on the server against base, the last save this device synced. owner is the account the local save belongs to:

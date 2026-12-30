@@ -2,6 +2,7 @@ import { type Context, Hono } from "hono";
 import { cors } from "hono/cors";
 import { auth, type Session } from "./auth.js";
 import { betaApi, betaPage } from "./beta.js";
+import { getBetaStats } from "./beta-stats.js";
 import { ALLOWED_ORIGINS, isAllowedReturnUrl, PUBLIC_URL } from "./origins.js";
 import { BOARDS, type Board, getLeaderboard, getMyRank, insertScore, validateScore, RATE_LIMIT_SECONDS } from "./scores.js";
 import { ipHash, recordTelemetry, TELEMETRY_MAX_BYTES, validateTelemetry } from "./telemetry.js";
@@ -207,6 +208,13 @@ app.get("/api/admin/stats", async (c) => {
   const range = queryRange(c);
   if (!range) return c.json({ error: RANGE_ERROR }, 400);
   return c.json(await getAdminStats(range));
+});
+
+/** The same range over the beta's own tables; ?version= narrows it to one build of the beta page. */
+app.get("/api/admin/beta", async (c) => {
+  const range = queryRange(c);
+  if (!range) return c.json({ error: RANGE_ERROR }, 400);
+  return c.json(await getBetaStats(range, c.req.query("version") || null));
 });
 
 /** Players active in the range (session, run or score), optionally filtered by handle, name or install id. */

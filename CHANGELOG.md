@@ -5,6 +5,7 @@
 ### Added
 - A passcode-gated beta at `/?beta` with the roadmap release: new weapons, passives, enemies and mythic fusions, Endless mode, daily, weekly and monthly challenges, a tabbed shop, a stats panel and a new title screen.
 - The beta starts from a copy of the player's save, then keeps its own progress and its own leaderboard. The live game, its saves and its boards are unchanged.
+- Beta analytics in their own tables, separate from the live game's: every session, finished run and latest save, signed in or not. The admin dashboard has a Beta tab with runs by mode, when and how runs end, item picks, heroes, shop upgrades and the latest builds, and can show one beta version at a time.
 
 ## [0.8.0] - 2026-10-31
 
