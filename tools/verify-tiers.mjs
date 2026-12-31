@@ -129,18 +129,22 @@ assert.equal(powerCheck.p6gtp5, true);
 assert.equal(powerCheck.p8gtp6, true);
 assert.equal(powerCheck.p8gtu8, true);
 
-// INF when build maxed at Lv8
+// INF only when nothing is left to pick: everything at Lv8 and no fusion open
 const infCheck = await page.evaluate(() => {
   const g = window.__dev.getG();
   window.__dev.do("max");
+  const infWithFusionOpen = window.__dev.cards().some((c) => c.kind === "i");
+  for (const k in window.__dev.MYTHIC) g.mythic[k] = 1;
   const pool = window.__dev.cards();
   return {
+    infWithFusionOpen,
     allMax: Object.values(g.w).every((v) => v === 8) && Object.values(g.ps).every((v) => v === 8),
     onlyEndlessOrBonus: pool.every((c) => ["i", "x", "m", "w", "p", "e"].includes(c.kind)),
     hasInf: pool.some((c) => c.kind === "i"),
   };
 });
 assert.equal(infCheck.allMax, true);
+assert.equal(infCheck.infWithFusionOpen, false);
 assert.equal(infCheck.hasInf, true);
 assert.equal(infCheck.onlyEndlessOrBonus, true);
 

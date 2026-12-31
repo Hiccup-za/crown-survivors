@@ -29,6 +29,10 @@ The beta has its own interface, described in [ui-kit.md](ui-kit.md). The live ga
 - **Check a change:** `node tools/verify-all.mjs` opens every screen at phone, tablet and desktop sizes and fails on overlaps or page errors. It needs Playwright, and saves its pictures in `ART` (default `/opt/cursor/artifacts`).
 - **Leaderboard tabs:** one per way the server ranks a mode. Score, Survival and Kills everywhere, plus Fastest for Classic, the only mode with an end.
 
+## Pacing
+
+The beta has its own XP curve, chest rules and Endless boss cycles: [pacing.md](pacing.md).
+
 ## Analytics
 
 Every beta player is recorded, signed in or not, through `POST /api/beta/t` (`api/_src/beta-telemetry.ts`). It works like the live game's

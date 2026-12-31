@@ -45,6 +45,7 @@ All UI is drawn between `uiB()` and `uiE()` in **dp**. 1 dp = 1 px on a 360 wide
 - `nav(scene)` switches menus instantly. `go(scene)` plays the iris and is only for entering or leaving a run.
 - `dlg` holds an open dialog. It covers any page and blocks what is behind it.
 - Home paints the key art (`homeArt`) and falls back to the checker when the picture cannot load. Challenges is a page without its own tab: `page(title, sub, back)` adds the back arrow.
+- Once the build is done ([pacing.md](pacing.md)), the XP bar turns gold and the level badge shows Glory: `lvBadge(X, Y, n, pop, 1)`. Use `bossIn()` for anything that depends on the next boss, since bosses return in cycles.
 - Level-up cards are banners: `cbD(i, n)` places them, `flag()` draws one. Five cards on a phone become rows, drawn by `pennant()`. `cSkin()` holds the colours: gold for an evolution, crimson for a mythic. The number badge is always drawn, on every device.
 
 ## Input
