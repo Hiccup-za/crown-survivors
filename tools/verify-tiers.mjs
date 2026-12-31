@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "beta");
 const port = 8765;
 const base = `http://127.0.0.1:${port}/index.html`;
-const ART = "/opt/cursor/artifacts";
+const ART = process.env.ART || "/opt/cursor/artifacts";
 
 const server = createServer((req, res) => {
   const path = req.url === "/" ? "/index.html" : req.url.split("?")[0];

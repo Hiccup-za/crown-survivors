@@ -60,7 +60,6 @@ const checkOverlaps = async (scene, viewport) => {
       if (sc === "title") {
         window.__dev.clearEvLiveMock();
       }
-      if (sc === "shop") shopTab = "upgrades";
       window.__dev.setScene(sc);
     }, scene);
     if (scene === "title") {
@@ -182,27 +181,36 @@ const titleNav = async (vp, mockEvent, clicks) => {
 };
 
 await titleNav({ width: 360, height: 640 }, false, [
-  ["CLASSIC", "chars"],
-  ["ENDLESS", "chars"],
-  ["daily-banner", "challenges"],
-  ["GO ›", "challenges"],
-  ["tile-UPGRADES", "shop"],
-  ["tile-CODEX", "codex"],
-  ["tile-RANKS", "lb"],
-  ["⚙", "settings"],
+  ["plate", "chars"],
+  ["daily", "challenges"],
+  ["navchars", "chars"],
+  ["navshop", "shop"],
+  ["navcodex", "codex"],
+  ["navlb", "lb"],
+  ["navevents", "events"],
+  ["play", "play"],
+  ["endless", "play"],
 ]);
 
-await titleNav({ width: 360, height: 640 }, true, [["✦", "events"]]);
+await titleNav({ width: 360, height: 640 }, true, [
+  ["classic", "play"],
+  ["play", "play"],
+]);
+
+// Settings is a dialog over the page, not a scene
+await primeTitle(false);
+await tick();
+assert.ok(await page.evaluate(() => window.__dev.clickBtn("gear")), "title button missing: gear");
+await tick();
+assert.equal(await page.evaluate(() => window.__dev.getDlg()), "settings");
+assert.ok(await page.evaluate(() => window.__dev.getBtns().some((b) => b.k === "dlgx") && window.__dev.clickBtn("dlgx")));
 
 await page.setViewportSize({ width: 360, height: 640 });
 
 for (const tab of ["upgrades", "blessings", "cosmetics", "forge"]) {
-  await visit(`shop:${tab}`, () =>
-    page.evaluate((t) => {
-      shopTab = t;
-      window.__dev.setScene("shop");
-    }, tab),
-  );
+  await visit(`shop:${tab}`, () => page.evaluate(() => window.__dev.setScene("shop")));
+  assert.ok(await page.evaluate((t) => window.__dev.clickBtn(`sh${t}`), tab), `shop tab missing: ${tab}`);
+  await visit(`shop tab:${tab}`, () => tick());
 }
 
 await visit("challenges", () => page.evaluate(() => window.__dev.setScene("challenges")));
@@ -261,4 +269,4 @@ if (pageErrors.length) {
   console.error(pageErrors.join("\n"));
   process.exit(1);
 }
-console.log("OK — verify-all passed (all scenes, zero pageerrors, zero overlaps)");
+console.log("OK: verify-all passed (all scenes, zero pageerrors, zero overlaps)");

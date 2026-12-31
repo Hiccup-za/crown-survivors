@@ -56,6 +56,7 @@ test("after the last boss, the next cycle's bosses arrive on schedule, tougher t
     const run = play("G.t=900;G.bossI=5;G.eliteT=1e9;spawnBoss(LASTB);killEnemy(G.boss);", mode);
     run("G.en=[];for(let i=0;i<60;i++){G.choice=null;G.queue=0;update(1/30)}");
     assert.equal(run("G.boss"), null, `${mode}: no boss straight away`);
+    assert.ok(run("bossIn()") > 100, `${mode}: the countdown starts again, so the challenge goal shows`);
     run("G.t=900+BOSS[0].t;G.choice=null;G.queue=0;update(1/30)");
     assert.equal(run("G.boss.bi"), 0, `${mode}: first boss after its usual wait`);
     assert.ok(run("G.boss.mhp") > run("BOSS[0].hp"));

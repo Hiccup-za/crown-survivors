@@ -74,7 +74,7 @@ Serve the game locally (optional): `npx serve public -p 8799`, then add that ori
 - **Balance**: every data table read from the running code (`CH`, `WP`, `PS`, `INF`, `META`, `ETYPE` with `ENAME`, `BOSS`, `HB`, `HW`, `EVENTS`, `PHASE`), plus derived tables from the game's own functions: XP to level (`need(l)`, levels 1 to 40, with the running total), Halloween tier scaling (`hwK(t)`, tiers 0 to 12) and ritual costs by Night Rank. Each table shows where it is defined (`public/index.html:<line>`, click to copy) and has **Copy JSON**; **Download config.json** saves everything in one agent-readable file.
 - **Reports**: the F8 bug reports in `dev/reports/`, newest first, filtered by open or resolved and searchable by note. A report opens with its screenshot, note, summary, errors with stacks and the full state, plus **Replay in game**, **Copy path** and **Mark resolved / Reopen** (written to `report.json` as `status`). There is no delete button: remove a folder by hand.
 
-**Play (debug)** opens the game at `/play`: `public/index.html` as deployed, minus the Databuddy tag, so `/api` calls simply 404 there.
+**Play (debug)** opens the game at `/play`: `public/index.html` as deployed, minus the Databuddy tag, so `/api` calls simply 404 there. The beta is at `/beta`, without its passcode; boards there show runs from this browser only.
 
 ### Debug menu and F8
 
