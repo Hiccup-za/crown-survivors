@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.10.1] - 2026-12-31
+
+Beta only. The live game is unchanged.
+
+### Added
+- Glory in the beta: once a build is complete, XP gives a small automatic bonus per level instead of another upgrade screen. The XP bar turns gold.
+
+### Changed
+- Beta level-ups are spread over the whole run: about 65 to 75 choices in Classic, quick at the start and slower later. Elites come every 60 seconds and drop fewer picks each. Enemy health and damage grow more slowly to match.
+- Endless upgrades in the beta are only offered once the build is complete, and only from chests. Each pick is worth two.
+- Endless enemies in the beta give more XP the longer a run lasts.
+
+### Fixed
+- The endless stream of upgrade screens from about 3 minutes into a beta run. Every enemy in a formation counted as an elite and dropped a chest.
+- After the last boss, beta Endless and Challenge runs no longer send one boss after another without a break. Bosses return on their normal timing, with more health.
+
 ## [0.10.0] - 2026-12-30
 
 ### Added

@@ -21,6 +21,10 @@ This keeps players out, not readers: the repository is public, so the beta's sou
 | Event boards | Read only. |
 | Analytics | Own tables (migration 007) and its own view in `/admin`. Live stats never include beta play. No Databuddy. |
 
+## Pacing
+
+The beta has its own XP curve, chest rules and Endless boss cycles: [pacing.md](pacing.md).
+
 ## Analytics
 
 Every beta player is recorded, signed in or not, through `POST /api/beta/t` (`api/_src/beta-telemetry.ts`). It works like the live game's
